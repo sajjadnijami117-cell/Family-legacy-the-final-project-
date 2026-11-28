@@ -218,7 +218,7 @@ export function CorrectionForm({ member }) {
       <textarea name="values" rows="2" placeholder="ব্যক্তিত্ব ও মূল্যবোধ" className={inputCls} />
       <textarea name="contributions" rows="2" placeholder="অবদান" className={inputCls} />
       <textarea name="legacy" rows="2" placeholder="রেখে যাওয়া স্মৃতি" className={inputCls} />
-      <div className="flex gap-2">
+      <div className="flex gap-2 sticky bottom-0 py-2 -mx-1 px-1 bg-white/95 dark:bg-[#163018]/95">
         <button disabled={busy} className="flex-1 bg-emerald-600 disabled:opacity-60 text-white font-bold text-xs py-2.5 rounded-xl">{busy ? 'পাঠানো হচ্ছে...' : 'সংশোধনের অনুরোধ পাঠান'}</button>
         <button type="button" onClick={() => { setOpen(false); setMsg(''); }} className="px-4 text-xs font-bold rounded-xl bg-black/10 dark:bg-white/10">বাতিল</button>
       </div>

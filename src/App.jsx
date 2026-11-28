@@ -507,6 +507,18 @@ export default function App() {
     if (new URLSearchParams(window.location.search).get('unsub') === '1') setTimeout(() => triggerAlert('আপনাকে মাসিক পত্রিকার ইমেইল তালিকা থেকে সরানো হয়েছে।', 'info'), 800);
   }, []);
 
+  // Phone back button should close the open profile, not leave the site.
+  useEffect(() => {
+    if (!selectedMember) return undefined;
+    window.history.pushState({ modal: 'member' }, '');
+    const onPop = () => setSelectedMember(null);
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (window.history.state && window.history.state.modal === 'member') window.history.back();
+    };
+  }, [!!selectedMember]);
+
   // Alert helper
   const triggerAlert = (message, type = 'success') => {
     setCustomAlert({ message, type });
@@ -1554,8 +1566,9 @@ export default function App() {
 
         {/* View Member Modal */}
         {selectedMember && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSelectedMember(null)}>
-            <div className={`max-w-lg w-full rounded-3xl overflow-hidden border ${theme.card} shadow-2xl`} onClick={e => e.stopPropagation()}>
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex overflow-y-auto p-4" onClick={() => setSelectedMember(null)}>
+<button type="button" aria-label="বন্ধ করুন" onClick={(e) => { e.stopPropagation(); setSelectedMember(null); }} className="fixed top-4 right-4 z-[60] bg-black/70 text-white rounded-full px-3 py-1.5 text-xs font-bold shadow-lg">✕ বন্ধ</button>
+            <div className={`max-w-lg w-full m-auto rounded-3xl overflow-hidden border ${theme.card} shadow-2xl`} onClick={e => e.stopPropagation()}>
               <div className="relative h-32 bg-cover bg-center" style={{ backgroundImage: `url(${selectedMember.cover})` }}>
                 <div className="absolute inset-0 bg-black/30" />
                 <button onClick={() => setSelectedMember(null)} className="absolute top-3 right-3 bg-black/50 hover:bg-black/80 text-white rounded-full p-1.5 transition">
@@ -2174,8 +2187,9 @@ export default function App() {
 
       {/* ===== MEMBER VIEW MODAL ===== */}
       {selectedMember && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSelectedMember(null)}>
-          <div className={`max-w-lg w-full rounded-3xl overflow-hidden border ${theme.card} shadow-2xl`} onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex overflow-y-auto p-4" onClick={() => setSelectedMember(null)}>
+<button type="button" aria-label="বন্ধ করুন" onClick={(e) => { e.stopPropagation(); setSelectedMember(null); }} className="fixed top-4 right-4 z-[60] bg-black/70 text-white rounded-full px-3 py-1.5 text-xs font-bold shadow-lg">✕ বন্ধ</button>
+          <div className={`max-w-lg w-full m-auto rounded-3xl overflow-hidden border ${theme.card} shadow-2xl`} onClick={e => e.stopPropagation()}>
             <div className="relative h-32 bg-cover bg-center" style={{ backgroundImage: `url(${selectedMember.cover})` }}>
               <div className="absolute inset-0 bg-black/30" />
               <button onClick={() => setSelectedMember(null)} className="absolute top-3 right-3 bg-black/50 hover:bg-black/80 text-white rounded-full p-1.5 transition">
