@@ -335,6 +335,7 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentUser, setCurrentUser] = useState(() => loadStorage(USER_KEY, null));
   const [adminSession, setAdminSession] = useState(null);
+  const [emails, setEmails] = useState({});
 
   // UI states
   const [themeMode, setThemeMode] = useState('light');
@@ -484,6 +485,28 @@ export default function App() {
       .finally(() => { loadingRef.current = false; });
   }, [isAuthenticated, adminSession, dataLoaded]);
 
+  // Newsletter emails: only the super admin can read or write them (separate table, never in public member data).
+  const saveEmail = async (id, email) => {
+    try {
+      const v = String(email || '').trim();
+      if (v) {
+        const prev = emails[id];
+        await upsertRow('member_emails', { id, email: v, ...(prev && prev.email === v ? {} : { subscribed: true }) });
+        setEmails(p => ({ ...p, [id]: { ...(p[id] || {}), email: v, subscribed: true } }));
+      } else if (emails[id]) {
+        await deleteRow('member_emails', id);
+        setEmails(p => { const n = { ...p }; delete n[id]; return n; });
+      }
+    } catch (err) { triggerAlert('ইমেইল সংরক্ষণ হয়নি — ঠিকানাটি সঠিক কি না দেখুন।', 'error'); }
+  };
+  useEffect(() => {
+    if (adminSession?.role !== 'super') return;
+    selectRows('member_emails', 'select=id,email,subscribed').then(rows => setEmails(Object.fromEntries(rows.map(r => [r.id, r])))).catch(() => {});
+  }, [adminSession]);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('unsub') === '1') setTimeout(() => triggerAlert('আপনাকে মাসিক পত্রিকার ইমেইল তালিকা থেকে সরানো হয়েছে।', 'info'), 800);
+  }, []);
+
   // Alert helper
   const triggerAlert = (message, type = 'success') => {
     setCustomAlert({ message, type });
@@ -585,6 +608,7 @@ export default function App() {
       cover: tempCover || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800'
     };
     setMembers(prev => [...prev, newMember]);
+    if (f.get('email')) saveEmail(newId, f.get('email'));
     setIsAddingMember(false);
     setTempAvatar(''); setTempCover('');
     addLog(`নতুন সদস্য "${newMember.name}" যুক্ত করা হয়েছে (by ${adminSession?.name || 'Admin'})`);
@@ -602,6 +626,7 @@ export default function App() {
       fatherId: f.get('fatherId') || '', motherId: f.get('motherId') || '',
       spouseId: f.get('spouseId') || '', gender: f.get('gender') || '', marriageDate: f.get('marriageDate') || '', isDeceased: f.get('isDeceased') === 'on', deathDate: f.get('deathDate') || '', burialPlace: f.get('burialPlace') || '', role: f.get('role') || 'Child',
       phone: f.get('phone') || '', address: f.get('address') || '',
+      email: String(f.get('email') || '').trim(),
       requestedBy: adminSession?.name || adminSession?.email,
       requestedAt: new Date().toISOString(),
       avatar: tempAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=200',
@@ -623,8 +648,10 @@ export default function App() {
       triggerAlert('তথ্য সংশোধন করা হয়েছে।', 'success');
       return;
     }
-    const approvedMember = { ...pending, id: pending.id.replace('pending_', 'm_') };
+    const { email: pendingEmail, ...pendingRest } = pending;
+    const approvedMember = { ...pendingRest, id: pending.id.replace('pending_', 'm_') };
     setMembers(prev => [...prev, approvedMember]);
+    if (pendingEmail) saveEmail(approvedMember.id, pendingEmail);
     setPendingMembers(prev => prev.filter(p => p.id !== pendingId));
     addLog(`পেন্ডিং সদস্য "${pending.name}" এপ্রুভ করা হয়েছে`);
     triggerAlert(`"${pending.name}" সফলভাবে এপ্রুভ হয়ে মেইন তালিকায় যুক্ত হয়েছে!`, 'success');
@@ -641,6 +668,7 @@ export default function App() {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const updatedId = isEditingMember.id;
+    saveEmail(updatedId, f.get('email'));
     setMembers(prev => prev.map(m => {
       if (m.id === updatedId) {
         return {
@@ -811,6 +839,10 @@ export default function App() {
     try { localStorage.setItem('family_title_v1', rootCouple.names ? archiveTitle : ''); } catch { /* ignore */ }
     document.title = archiveTitle;
   }, [dataLoaded, rootCouple.names, archiveTitle]);
+  useEffect(() => {
+    if (!dataLoaded || !rootCouple.names || adminSession?.role !== 'super') return;
+    upsertRow('issue_notes', { id: '_title', note: archiveTitle, updated_at: new Date().toISOString() }).catch(() => {});
+  }, [dataLoaded, rootCouple.names, archiveTitle, adminSession]);
 
   // Theme classes
   const isDark = themeMode === 'dark';
@@ -1309,6 +1341,10 @@ export default function App() {
                       <input name="phone" type="text" placeholder="01xxxxxxxxx" className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
                     </div>
                     <div>
+                      <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">ইমেইল (মাসিক পত্রিকার জন্য, ঐচ্ছিক)</label>
+                      <input name="email" type="email" placeholder="name@gmail.com" className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
+                    </div>
+                    <div>
                       <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">জন্মস্থান</label>
                       <input name="pob" type="text" placeholder="যেমন: চট্টগ্রাম" className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
                     </div>
@@ -1621,6 +1657,10 @@ export default function App() {
                 <div>
                   <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">মোবাইল</label>
                   <input name="phone" type="text" defaultValue={isEditingMember.phone} className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">ইমেইল (মাসিক পত্রিকা)</label>
+                  <input name="email" type="email" defaultValue={emails[isEditingMember.id]?.email || ''} className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
