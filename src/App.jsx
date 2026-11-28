@@ -336,6 +336,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(() => loadStorage(USER_KEY, null));
   const [adminSession, setAdminSession] = useState(null);
   const [emails, setEmails] = useState({});
+  const [viewPhoto, setViewPhoto] = useState(null);
 
   // UI states
   const [themeMode, setThemeMode] = useState('light');
@@ -2102,8 +2103,8 @@ export default function App() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {gallery.map(item => (
                 <div key={item.id} className={`rounded-2xl overflow-hidden border ${isDark ? 'bg-[#1d3d1f] border-white/5' : 'bg-white border-gray-100 shadow-md'}`}>
-                  <div className="relative aspect-video bg-black/10">
-                    <img src={item.url} alt={item.title} className="w-full h-full object-cover" />
+                  <div className="relative bg-black/10 cursor-zoom-in" onClick={() => setViewPhoto(item)}>
+                    <img src={item.url} alt={item.title} className="w-full h-auto max-h-[70vh] object-contain" />
                     <span className="absolute top-2 left-2 bg-[#1E3F20]/80 backdrop-blur-sm text-white text-[9px] font-bold px-2 py-0.5 rounded-full">📸 ছবি{item.eid ? ' · 🌙 ঈদ' : ''}</span>
                   </div>
                   <div className="p-4 space-y-1">
@@ -2184,6 +2185,14 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {viewPhoto && (
+        <div className="fixed inset-0 z-[70] bg-black/95 flex flex-col items-center justify-center p-3" onClick={() => setViewPhoto(null)}>
+          <button type="button" aria-label="ছবি বন্ধ করুন" onClick={() => setViewPhoto(null)} className="fixed top-4 right-4 bg-white/20 text-white rounded-full px-3 py-1.5 text-xs font-bold">✕ বন্ধ</button>
+          <img src={viewPhoto.url} alt={viewPhoto.title} className="max-w-full max-h-[85vh] object-contain" onClick={e => e.stopPropagation()} />
+          {viewPhoto.title && <p className="text-white text-xs mt-3 text-center break-words">{viewPhoto.title}</p>}
+        </div>
+      )}
 
       {/* ===== MEMBER VIEW MODAL ===== */}
       {selectedMember && (
