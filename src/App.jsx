@@ -6,7 +6,6 @@ import { StatsPanel, ContactButtons, CorrectionForm, Announcements, MemorialPage
 import { makeGender } from './lib/relations';
 import { NewsletterPage } from './components/Extras4';
 import { EidStrip } from './components/Extras5';
-import { FeedPage, PostModeration } from './components/Extras7';
 import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './components/Extras6';
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
 import { CapsulePage, CapsuleBanner, PerspectiveContext, PerspectiveBar, usePerspective } from './components/Extras3';
@@ -350,7 +349,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const t = new URLSearchParams(window.location.search).get('tab');
-      return ['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'feed', 'request'].includes(t) ? t : 'dashboard';
+      return ['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'request'].includes(t) ? t : 'dashboard';
     } catch { return 'dashboard'; }
   });
   const [adminTab, setAdminTab] = useState('overview');
@@ -1040,11 +1039,6 @@ export default function App() {
               <Activity className="w-4 h-4" /> সিস্টেম লগ
             </button>
             {isSuperAdmin && (
-              <button onClick={() => setAdminTab('posts')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'posts' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
-                <Image className="w-4 h-4" /> ফিডের পোস্ট অনুমোদন
-              </button>
-            )}
-            {isSuperAdmin && (
               <button onClick={() => setAdminTab('admins')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'admins' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
                 <Shield className="w-4 h-4" /> অ্যাডমিন ব্যবস্থাপনা
               </button>
@@ -1085,7 +1079,6 @@ export default function App() {
                 { tab: 'gallery', icon: Image, label: 'গ্যালারি ব্যবস্থাপনা' },
                 { tab: 'backup', icon: Upload, label: 'ব্যাকআপ / ইমপোর্ট' },
                 { tab: 'logs', icon: Activity, label: 'সিস্টেম লগ' },
-                ...(isSuperAdmin ? [{ tab: 'posts', icon: Image, label: 'ফিডের পোস্ট অনুমোদন' }] : []),
                 ...(isSuperAdmin ? [{ tab: 'admins', icon: Shield, label: 'অ্যাডমিন ব্যবস্থাপনা' }] : []),
               ].map(item => (
                 <button key={item.tab} onClick={() => { setAdminTab(item.tab); setMobileMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === item.tab ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
@@ -1118,7 +1111,6 @@ export default function App() {
                 {adminTab === 'gallery' && '🖼️ গ্যালারি ব্যবস্থাপনা'}
                 {adminTab === 'backup' && '💾 ব্যাকআপ / ইমপোর্ট'}
                 {adminTab === 'logs' && '📋 সিস্টেম লগ'}
-                {adminTab === 'posts' && '🏠 ফিডের পোস্ট অনুমোদন'}
                 {adminTab === 'admins' && '🛡️ অ্যাডমিন ব্যবস্থাপনা'}
               </h1>
               <p className="text-xs text-gray-400 mt-1">
@@ -1457,10 +1449,6 @@ export default function App() {
           )}
 
           {/* ===== ADMIN TAB: GALLERY ===== */}
-          {adminTab === 'posts' && isSuperAdmin && (
-            <div className={`p-4 lg:p-6 rounded-2xl border ${theme.card}`}><PostModeration members={members} /></div>
-          )}
-
           {adminTab === 'gallery' && (
             <div className="space-y-4">
               <div className={`p-6 rounded-2xl border ${theme.card}`}>
@@ -1883,7 +1871,7 @@ export default function App() {
 
         {/* Desktop Nav */}
         <div className="hidden lg:flex flex-wrap items-center gap-1 bg-black/25 p-1 rounded-xl">
-          {['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'feed', 'request'].map(tab => (
+          {['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'request'].map(tab => (
             <button key={tab} onClick={() => setActiveTab(tab)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${activeTab === tab ? 'bg-[#D4AF37] text-black shadow' : 'hover:bg-white/5'}`}>
               {tab === 'dashboard' && <><Home className="w-3.5 h-3.5" /> হোম</>}
               {tab === 'tree' && <><TreeDeciduous className="w-3.5 h-3.5" /> পারিবারিক গাছ</>}
@@ -1895,7 +1883,6 @@ export default function App() {
               {tab === 'newsletter' && <>📰 পত্রিকা</>}
               {tab === 'eid' && <>🌙 ঈদের ফিতা</>}
               {tab === 'story' && <>📖 জীবনী</>}
-              {tab === 'feed' && <>🏠 ফিড</>}
               {tab === 'request' && <>✉️ তথ্য পাঠান</>}
             </button>
           ))}
@@ -1923,7 +1910,7 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setMobileMenuOpen(false)}>
           <div className={`fixed right-0 top-0 bottom-0 z-50 w-64 max-w-[80vw] ${theme.nav} text-white p-4 pt-16 space-y-1 overflow-y-auto shadow-2xl`} onClick={e => e.stopPropagation()}>
-            {['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'feed', 'request'].map(tab => (
+            {['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'request'].map(tab => (
               <button key={tab} onClick={() => { setActiveTab(tab); setMobileMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${activeTab === tab ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
                 {tab === 'dashboard' && <><Home className="w-4 h-4" /> হোম ড্যাশবোর্ড</>}
                 {tab === 'tree' && <><TreeDeciduous className="w-4 h-4" /> পারিবারিক গাছ</>}
@@ -1935,7 +1922,6 @@ export default function App() {
                 {tab === 'newsletter' && <>📰 পত্রিকা</>}
                 {tab === 'eid' && <>🌙 ঈদের ফিতা</>}
                 {tab === 'story' && <>📖 জীবনী</>}
-              {tab === 'feed' && <>🏠 ফিড</>}
                 {tab === 'request' && <>✉️ তথ্য পাঠান</>}
               </button>
             ))}
@@ -2161,11 +2147,6 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'feed' && (
-          <div className={`p-4 lg:p-6 rounded-2xl border ${theme.card}`}>
-            <FeedPage members={members} onOpenMember={setSelectedMember} />
-          </div>
-        )}
 
         {activeTab === 'request' && (
           <div className={`p-4 lg:p-6 rounded-2xl border ${theme.card}`}>
@@ -2257,7 +2238,7 @@ export default function App() {
       <footer className="bg-[#1E3F20] text-gray-400 text-center py-4 border-t border-[#D4AF37] text-[10px] font-bold space-y-1">
         <p>🛡️ {archiveTitle} &copy; ২০২৬ | সর্বস্বত্ব সংরক্ষিত</p>
         <p className="text-[#D4AF37]">ডিজিটাল কূলবৃক্ষ এবং প্রজন্মের স্মৃতি সংরক্ষণের একমাত্র বিশ্বস্ত পোর্টাল</p>
-      <p className="opacity-60 font-normal">সংস্করণ ২৯ নভেম্বর · ২</p>
+      <p className="opacity-60 font-normal">সংস্করণ ৩০ নভেম্বর · ১</p>
         </footer>
     </div>
   );
