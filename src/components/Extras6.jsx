@@ -56,7 +56,13 @@ export function buildBio(m, members, gallery = [], events = []) {
   // ----- শিক্ষা ও পেশা -----
   {
     const paras = [];
-    if (clean(m.education)) paras.push({ body: `${name}-এর শিক্ষাগত যোগ্যতা: ${clean(m.education)}।` });
+    const eduL = cleanEdu(m.educationList);
+    if (eduL.length) {
+      const piece = (e) => `${e.institute ? `${e.institute} থেকে ` : ''}${e.level}${e.year ? ` (${bnDigits(e.year)})` : ''}`;
+      const done = eduL.filter(e => !e.ongoing), going = eduL.filter(e => e.ongoing);
+      if (done.length) paras.push({ body: `তিনি ${done.map(piece).join(', ')} সম্পন্ন করেন।` });
+      if (going.length && !dead) paras.push({ body: `বর্তমানে ${going.map(e => `${e.institute ? `${e.institute}-এ ` : ''}${e.level}`).join(', ')} অধ্যয়নরত।` });
+    } else if (clean(m.education)) paras.push({ body: `${name}-এর শিক্ষাগত যোগ্যতা: ${clean(m.education)}।` });
     if (clean(m.profession)) paras.push({ body: `তিনি ${clean(m.profession)} পেশায় নিয়োজিত${dead ? ' ছিলেন' : ''}।` });
     if (paras.length) pages.push({ emoji: '🎓', title: 'শিক্ষা ও পেশা', paras });
   }
@@ -101,7 +107,6 @@ export function buildBio(m, members, gallery = [], events = []) {
     if (dead) {
       const dd = clean(m.deathDate);
       paras.push({ body: dd ? `${name} ${fmtDate(dd)} মৃত্যুবরণ করেন।` : `${name} আর আমাদের মাঝে নেই।` });
-      if (clean(m.burialPlace)) paras.push({ body: `${clean(m.burialPlace)}-এ তাঁকে দাফন করা হয়।` });
     }
     if (clean(m.legacy)) paras.push({ head: 'স্মৃতি ও উত্তরাধিকার', body: clean(m.legacy), free: true });
     const photos = gallery.filter(g => g.type !== 'video' && g.url && (g.memberIds || []).includes(m.id)).slice(0, 6);
@@ -278,3 +283,54 @@ export function BioFields({ m, cls, known }) {
   );
 }
 export const BIO_KEYS = BIO_AREAS.map(a => a[0]);
+
+// ---------- Education (list of levels with institute) ----------
+export const EDU_LEVELS = [
+  ['পিএসসি', 'পিএসসি'], ['জেএসসি', 'জেএসসি'], ['এসএসসি', 'এসএসসি'], ['এইচএসসি', 'এইচএসসি'],
+  ['দাখিল', 'দাখিল'], ['আলিম', 'আলিম'], ['ফাজিল', 'ফাজিল'], ['কামিল', 'কামিল'], ['ডিপ্লোমা', 'ডিপ্লোমা'],
+  ['BA', 'BA — Bachelor of Arts'], ['BSS', 'BSS — Bachelor of Social Science'], ['BSc', 'BSc — Bachelor of Science'], ['BBS', 'BBS — Bachelor of Business Studies'],
+  ['MA', 'MA — Master of Arts'], ['MSS', 'MSS — Master of Social Science'], ['MSc', 'MSc — Master of Science'],
+  ['MBA', 'MBA — Master of Business Administration'], ['MBS', 'MBS — Master of Business Studies'], ['MCom', 'MCom — Master of Commerce'],
+  ['MPhil', 'MPhil'], ['PhD', 'PhD'],
+];
+const bnDigits = (n) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const eduLevelOf = (e) => (e.level === '__other' ? (e.other || '').trim() : e.level);
+export const cleanEdu = (list) => (Array.isArray(list) ? list : [])
+  .map(e => ({ level: eduLevelOf(e), institute: (e.institute || '').trim(), year: String(e.year || '').trim(), ongoing: !!e.ongoing }))
+  .filter(e => e.level);
+export const eduText = (list) => cleanEdu(list)
+  .map(e => `${e.level}${e.institute ? ` (${e.institute}${e.year ? `, ${bnDigits(e.year)}` : ''})` : (e.year ? ` (${bnDigits(e.year)})` : '')}${e.ongoing ? ' — চলমান' : ''}`)
+  .join(', ');
+
+export function EduFields({ initial, cls }) {
+  const start = Array.isArray(initial) && initial.length
+    ? initial.map(e => (e.level === '__other' || EDU_LEVELS.some(l => l[0] === e.level) ? e : { ...e, level: '__other', other: e.level }))
+    : [];
+  const [rows, setRows] = useState(start);
+  const set = (i, patch) => setRows(r => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="space-y-2">
+      <label className="block text-[10px] text-gray-400 font-bold uppercase">শিক্ষা</label>
+      {rows.map((e, i) => (
+        <div key={i} className="p-2 rounded-xl border border-gray-300/60 dark:border-white/10 space-y-2">
+          <div className="flex gap-2">
+            <select value={e.level || ''} onChange={ev => set(i, { level: ev.target.value })} className={cls}>
+              <option value="">স্তর বেছে নিন</option>
+              {EDU_LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              <option value="__other">অন্যান্য…</option>
+            </select>
+            <button type="button" onClick={() => setRows(r => r.filter((_, j) => j !== i))} className="px-3 text-xs font-bold rounded-xl bg-red-500/10 text-red-500" aria-label="সারি মুছুন">✕</button>
+          </div>
+          {e.level === '__other' && <input value={e.other || ''} onChange={ev => set(i, { other: ev.target.value })} placeholder="স্তরের নাম লিখুন" className={cls} />}
+          <input value={e.institute || ''} onChange={ev => set(i, { institute: ev.target.value })} placeholder="স্কুল / কলেজ / বিশ্ববিদ্যালয়ের নাম" className={cls} />
+          <div className="flex gap-2 items-center">
+            <input value={e.year || ''} onChange={ev => set(i, { year: ev.target.value.replace(/\D/g, '').slice(0, 4) })} inputMode="numeric" placeholder="সাল (ঐচ্ছিক)" className={cls} />
+            <label className="flex items-center gap-1 text-[11px] whitespace-nowrap"><input type="checkbox" checked={!!e.ongoing} onChange={ev => set(i, { ongoing: ev.target.checked })} /> চলমান</label>
+          </div>
+        </div>
+      ))}
+      <button type="button" onClick={() => setRows(r => [...r, { level: '', institute: '', year: '', ongoing: false }])} className="w-full text-[11px] font-bold py-2 rounded-xl border border-dashed border-emerald-600/50 text-emerald-700 dark:text-emerald-300">➕ {rows.length ? 'আরেকটা শিক্ষা যোগ করুন' : 'শিক্ষা যোগ করুন'}</button>
+      <input type="hidden" name="eduJson" value={JSON.stringify(cleanEdu(rows))} />
+    </div>
+  );
+}

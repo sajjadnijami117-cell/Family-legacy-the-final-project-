@@ -6,7 +6,7 @@ import { StatsPanel, ContactButtons, CorrectionForm, Announcements, MemorialPage
 import { makeGender } from './lib/relations';
 import { NewsletterPage } from './components/Extras4';
 import { EidStrip } from './components/Extras5';
-import { LifeBook, BioFields, BIO_KEYS } from './components/Extras6';
+import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './components/Extras6';
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
 import { CapsulePage, CapsuleBanner, PerspectiveContext, PerspectiveBar, usePerspective } from './components/Extras3';
 import { UpcomingPanel, RelationTool, MemberMultiSelect, TaggedMembers, MemberLinks, RequestForm, BackupPanel, FamilyCodeForm, InstallButton } from './components/Extras';
@@ -303,6 +303,12 @@ function FamilyTree({ members, onSelect }) {
 // The founding couple is whoever sits at the top of the biggest branch of the tree.
 // Their names are used for the site title, so the super admin controls them just by adding members.
 const cleanName = (n) => String(n || '').replace(/^(শ্রদ্ধেয়|মরহুমা|মরহুম|মমতাময়ী)\s+/, '').trim();
+
+const eduFromForm = (f) => {
+  let list = [];
+  try { list = cleanEdu(JSON.parse(f.get('eduJson') || '[]')); } catch { list = []; }
+  return { educationList: list, education: eduText(list) };
+};
 
 function getRootCouple(members) {
   const { roots } = buildTreeUnits(members);
@@ -613,9 +619,9 @@ export default function App() {
     const newMember = {
       id: newId, name: f.get('name'), ...Object.fromEntries(BIO_KEYS.map(k => [k, f.get(k) || ''])),
       dob: f.get('dob') || '', pob: f.get('pob') || '',
-      education: f.get('education') || '', profession: f.get('profession') || '',
+      ...eduFromForm(f), profession: f.get('profession') || '',
       fatherId: f.get('fatherId') || '', motherId: f.get('motherId') || '',
-      spouseId: f.get('spouseId') || '', gender: f.get('gender') || '', marriageDate: f.get('marriageDate') || '', isDeceased: f.get('isDeceased') === 'on', deathDate: f.get('deathDate') || '', burialPlace: f.get('burialPlace') || '', role: f.get('role') || 'Child',
+      spouseId: f.get('spouseId') || '', gender: f.get('gender') || '', marriageDate: f.get('marriageDate') || '', isDeceased: f.get('isDeceased') === 'on', deathDate: f.get('deathDate') || '', role: f.get('role') || 'Child',
       phone: f.get('phone') || '', address: f.get('address') || '',
       avatar: tempAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=200',
       cover: tempCover || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800'
@@ -635,9 +641,9 @@ export default function App() {
     const pending = {
       id: newId, name: f.get('name'), ...Object.fromEntries(BIO_KEYS.map(k => [k, f.get(k) || ''])),
       dob: f.get('dob') || '', pob: f.get('pob') || '',
-      education: f.get('education') || '', profession: f.get('profession') || '',
+      ...eduFromForm(f), profession: f.get('profession') || '',
       fatherId: f.get('fatherId') || '', motherId: f.get('motherId') || '',
-      spouseId: f.get('spouseId') || '', gender: f.get('gender') || '', marriageDate: f.get('marriageDate') || '', isDeceased: f.get('isDeceased') === 'on', deathDate: f.get('deathDate') || '', burialPlace: f.get('burialPlace') || '', role: f.get('role') || 'Child',
+      spouseId: f.get('spouseId') || '', gender: f.get('gender') || '', marriageDate: f.get('marriageDate') || '', isDeceased: f.get('isDeceased') === 'on', deathDate: f.get('deathDate') || '', role: f.get('role') || 'Child',
       phone: f.get('phone') || '', address: f.get('address') || '',
       email: String(f.get('email') || '').trim(),
       requestedBy: adminSession?.name || adminSession?.email,
@@ -655,7 +661,11 @@ export default function App() {
     const pending = pendingMembers.find(p => p.id === pendingId);
     if (!pending) return;
     if (pending.kind === 'correction') {
-      setMembers(prev => prev.map(m => (m.id === pending.targetId ? { ...m, ...pending.changes } : m)));
+      const { educationJson, ...chg } = pending.changes || {};
+      if (educationJson) {
+        try { const l = cleanEdu(JSON.parse(educationJson)); chg.educationList = l; chg.education = eduText(l); } catch { /* ignore */ }
+      }
+      setMembers(prev => prev.map(m => (m.id === pending.targetId ? { ...m, ...chg } : m)));
       setPendingMembers(prev => prev.filter(p => p.id !== pendingId));
       addLog(`সংশোধনের অনুরোধ "${pending.name}" এপ্রুভ করা হয়েছে`);
       triggerAlert('তথ্য সংশোধন করা হয়েছে।', 'success');
@@ -686,12 +696,12 @@ export default function App() {
       if (m.id === updatedId) {
         return {
           ...m, name: f.get('name'), ...Object.fromEntries(BIO_KEYS.map(k => [k, f.get(k) || ''])), dob: f.get('dob') || '',
-          pob: f.get('pob') || '', education: f.get('education') || '',
+          pob: f.get('pob') || '', ...eduFromForm(f),
           profession: f.get('profession') || '', phone: f.get('phone') || '',
           address: f.get('address') || '', role: f.get('role') || m.role,
           fatherId: f.get('fatherId') || '', motherId: f.get('motherId') || '',
           spouseId: f.get('spouseId') || '', gender: f.get('gender') || '', marriageDate: f.get('marriageDate') || '',
-          isDeceased: f.get('isDeceased') === 'on', deathDate: f.get('deathDate') || '', burialPlace: f.get('burialPlace') || '',
+          isDeceased: f.get('isDeceased') === 'on', deathDate: f.get('deathDate') || '',
           avatar: tempAvatar || m.avatar, cover: tempCover || m.cover
         };
       }
@@ -1314,10 +1324,6 @@ export default function App() {
                       <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">মৃত্যুর তারিখ</label>
                       <input name="deathDate" type="date"  className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
                     </div>
-                    <div>
-                      <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">কবরের স্থান</label>
-                      <input name="burialPlace" type="text"  className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
-                    </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -1339,10 +1345,7 @@ export default function App() {
                       <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">পেশা</label>
                       <input name="profession" type="text" placeholder="যেমন: ব্যবসায়ী" className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
                     </div>
-                    <div>
-                      <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">শিক্ষাগত যোগ্যতা</label>
-                      <input name="education" type="text" placeholder="যেমন: বিএসসি" className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
-                    </div>
+                    <div className="md:col-span-2"><EduFields cls={`w-full border rounded-xl p-2.5 text-xs bg-transparent ${theme.input}`} /></div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
@@ -1633,10 +1636,6 @@ export default function App() {
                       <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">মৃত্যুর তারিখ</label>
                       <input name="deathDate" type="date" defaultValue={isEditingMember.deathDate || ''} className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
                     </div>
-                    <div>
-                      <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">কবরের স্থান</label>
-                      <input name="burialPlace" type="text" defaultValue={isEditingMember.burialPlace || ''} className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
-                    </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -1658,10 +1657,7 @@ export default function App() {
                   <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">পেশা</label>
                   <input name="profession" type="text" defaultValue={isEditingMember.profession} className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
                 </div>
-                <div>
-                  <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">শিক্ষা</label>
-                  <input name="education" type="text" defaultValue={isEditingMember.education} className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
-                </div>
+                <div className="col-span-2"><EduFields initial={isEditingMember.educationList || (isEditingMember.education ? [{ level: '__other', other: isEditingMember.education, institute: '', year: '' }] : [])} cls={`w-full border rounded-xl p-2.5 text-xs bg-transparent ${theme.input}`} /></div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -2227,7 +2223,7 @@ export default function App() {
                 <p>👩 <strong>মাতা:</strong> {members.find(m => m.id === selectedMember.motherId)?.name || 'অনির্ধারিত'}</p>
                 <p>💍 <strong>সঙ্গী:</strong> {members.find(m => m.id === selectedMember.spouseId)?.name || 'অনির্ধারিত'}</p>
                 {selectedMember.marriageDate && <p>💒 <strong>বিবাহ:</strong> {formatDate(selectedMember.marriageDate)}</p>}
-                {selectedMember.isDeceased && selectedMember.burialPlace && <p>⚰️ <strong>কবরের স্থান:</strong> {selectedMember.burialPlace}</p>}
+                
               </div>
               <MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />
               {!selectedMember.isDeceased && <ContactButtons phone={selectedMember.phone} />}
@@ -2241,7 +2237,7 @@ export default function App() {
       <footer className="bg-[#1E3F20] text-gray-400 text-center py-4 border-t border-[#D4AF37] text-[10px] font-bold space-y-1">
         <p>🛡️ {archiveTitle} &copy; ২০২৬ | সর্বস্বত্ব সংরক্ষিত</p>
         <p className="text-[#D4AF37]">ডিজিটাল কূলবৃক্ষ এবং প্রজন্মের স্মৃতি সংরক্ষণের একমাত্র বিশ্বস্ত পোর্টাল</p>
-      <p className="opacity-60 font-normal">সংস্করণ ২৮ নভেম্বর · ৬</p>
+      <p className="opacity-60 font-normal">সংস্করণ ২৯ নভেম্বর · ১</p>
         </footer>
     </div>
   );

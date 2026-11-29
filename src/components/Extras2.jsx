@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { makeGender } from '@/lib/relations';
+import { EduFields, cleanEdu } from './Extras6';
 import { rpc } from '@/lib/supabase';
 import { getLang, setLang, onLangChange } from '@/lib/i18n';
 
@@ -191,7 +192,9 @@ export function CorrectionForm({ member }) {
     const form = e.currentTarget;
     const f = new FormData(form);
     const p = { targetId: member.id, requestedBy: f.get('requestedBy') || '' };
-    for (const k of ['phone', 'profession', 'education', 'address', 'pob', 'bio', 'dob', 'marriageDate', 'personalLife', 'achievements', 'values', 'contributions', 'legacy', 'deathDate', 'burialPlace']) p[k] = f.get(k) || '';
+    for (const k of ['phone', 'profession', 'address', 'pob', 'bio', 'dob', 'marriageDate', 'personalLife', 'achievements', 'values', 'contributions', 'legacy', 'deathDate']) p[k] = f.get(k) || '';
+    p.education = '';
+    try { const l = cleanEdu(JSON.parse(f.get('eduJson') || '[]')); if (l.length) p.educationJson = JSON.stringify(l); } catch { /* none */ }
     setBusy(true); setMsg('');
     try {
       await rpc('submit_correction_request', { p });
@@ -208,10 +211,11 @@ export function CorrectionForm({ member }) {
     <form onSubmit={submit} className="mt-4 p-3 rounded-xl border border-emerald-600/30 space-y-2" onClick={e => e.stopPropagation()}>
       <p className="text-[11px] text-gray-400">যে তথ্য বদলাতে চান শুধু সেগুলো লিখুন। অ্যাডমিন অনুমোদন দিলে বদলাবে।</p>
       <div className="grid grid-cols-2 gap-2">
-        {field('phone', 'মোবাইল')}{field('profession', 'পেশা')}{field('education', 'শিক্ষা')}{field('address', 'ঠিকানা')}
+        {field('phone', 'মোবাইল')}{field('profession', 'পেশা')}{field('address', 'ঠিকানা')}
         {field('pob', 'জন্মস্থান / জেলা')}{field('dob', 'জন্ম তারিখ', 'date')}{field('marriageDate', 'বিবাহের তারিখ', 'date')}
         {field('requestedBy', 'আপনার নাম (অনুরোধকারী)')}
       </div>
+      <EduFields cls={inputCls} />
       <textarea name="bio" rows="2" placeholder="জীবনকথা (নতুন)" className={inputCls} />
       <textarea name="personalLife" rows="2" placeholder="ব্যক্তিগত জীবন" className={inputCls} />
       <textarea name="achievements" rows="2" placeholder="অর্জন" className={inputCls} />
