@@ -149,6 +149,16 @@ export async function insertRow(table, row) {
   });
 }
 
+export async function updateRow(table, id, patch) {
+  await request(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { ...json, Prefer: 'return=minimal' },
+    body: JSON.stringify(patch),
+  });
+}
+
+export const COMMUNITY_URL = `${SUPABASE_URL}/functions/v1/community`;
+
 export async function deleteRow(table, id) {
   await request(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
