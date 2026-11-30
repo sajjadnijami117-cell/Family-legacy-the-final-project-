@@ -17,6 +17,72 @@ function Msg({ text, ok }) {
   return <p role="alert" className={`text-[11px] font-bold p-2.5 rounded-lg ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>{text}</p>;
 }
 
+
+// ---------- Family-code login: code first, then "who are you?" from the member list ----------
+export function FamilyLogin({ inputCls, onEnter }) {
+  const [step, setStep] = useState('code'); // code | pick
+  const [people, setPeople] = useState([]);
+  const [query, setQuery] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const byId = useMemo(() => Object.fromEntries(people.map((m) => [m.id, m])), [people]);
+  const results = useMemo(() => {
+    const q = nm(query).toLowerCase();
+    if (!q) return [];
+    return people.filter((m) => nm(m.name).toLowerCase().includes(q)).slice(0, 30);
+  }, [people, query]);
+  const inp = `w-full border rounded-xl p-3 bg-transparent ${inputCls}`;
+
+  const submitCode = async (e) => {
+    e.preventDefault();
+    const c = String(new FormData(e.currentTarget).get('familyCode') || '').trim().toLowerCase();
+    setBusy(true); setErr('');
+    try {
+      await signIn(FAMILY_EMAIL, c);
+      const rows = await selectRows('members', 'select=id,data');
+      setPeople(rows.map((r) => r.data).filter((m) => m && m.name));
+      setStep('pick');
+    } catch (x) {
+      await signOut();
+      setErr(x.status === 400 ? 'পারিবারিক কোড সঠিক নয়!' : 'লগইন করা যায়নি, ইন্টারনেট সংযোগ দেখুন।');
+    } finally { setBusy(false); }
+  };
+
+  if (step === 'code') {
+    return (
+      <form onSubmit={submitCode} className="space-y-4 text-xs">
+        <div>
+          <label className={`${label} flex items-center gap-1`}>পারিবারিক কোড</label>
+          <input required name="familyCode" type="password" autoComplete="off" placeholder="পরিবারের গোপন কোড" className={inp} />
+        </div>
+        <Msg text={err} />
+        <button type="submit" disabled={busy} className={btn}>{busy ? 'যাচাই করা হচ্ছে...' : 'এগিয়ে যান'}</button>
+        <p className="text-[10px] text-gray-400 text-center">কোড ঠিক হলে আপনি তালিকা থেকে নিজের নাম বেছে নেবেন।</p>
+      </form>
+    );
+  }
+  return (
+    <div className="space-y-3 text-xs">
+      <p className="font-bold">আপনি কে?</p>
+      <p className="text-[11px] text-gray-500">তালিকায় নিজের নাম খুঁজে বেছে নিন। শুধু পরিবারের সদস্যরাই ঢুকতে পারবেন।</p>
+      <input aria-label="আপনি কে? নাম খুঁজুন" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="আপনার নাম লিখুন" className={inp} />
+      <div className="space-y-1.5 max-h-64 overflow-y-auto">
+        {query && results.length === 0 && <p className="text-[11px] text-gray-400 p-2">এই নামে কেউ নেই।</p>}
+        {results.map((m) => {
+          const father = byId[m.fatherId]?.name;
+          return (
+            <button key={m.id} type="button" onClick={() => onEnter({ id: m.id, name: nm(m.name) })}
+              className={`w-full text-left p-3 rounded-xl border text-xs hover:border-[#D4AF37] ${inputCls}`}>
+              <b>{nm(m.name)}</b>{father ? <span className="text-gray-400"> · পিতা: {nm(father)}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+      <button type="button" onClick={async () => { await signOut(); setStep('code'); setQuery(''); }} className={linkBtn}>← কোড বদলান</button>
+    </div>
+  );
+}
+
 // ---------- Login with e-mail and password ----------
 export function AccountLogin({ inputCls, busy, onLogin, onSignup, onForgot }) {
   return (

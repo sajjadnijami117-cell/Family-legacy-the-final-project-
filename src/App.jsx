@@ -8,7 +8,7 @@ import { NewsletterPage } from './components/Extras4';
 import { EidStrip } from './components/Extras5';
 import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './components/Extras6';
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
-import { AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
+import { FamilyLogin, AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
 import { CapsulePage, CapsuleBanner, PerspectiveContext, PerspectiveBar, usePerspective } from './components/Extras3';
 import { UpcomingPanel, RelationTool, MemberMultiSelect, TaggedMembers, MemberLinks, RequestForm, BackupPanel, FamilyCodeForm, InstallButton } from './components/Extras';
 import {
@@ -476,7 +476,7 @@ export default function App() {
         const rows = await selectRows('admins', 'select=role,name');
         if (cancelled) return;
         if (rows.length) setAdminSession({ email: session.user.email, role: rows[0].role, name: rows[0].name });
-        else if (session.user.email === FAMILY_EMAIL) setIsAuthenticated(true);
+        else if (session.user.email === FAMILY_EMAIL && currentUser?.name) setIsAuthenticated(true);
         else if (!(await enterAsAccount())) await signOut();
       } catch {
         await signOut();
@@ -570,24 +570,11 @@ export default function App() {
 
   // ===== AUTH HANDLERS =====
   // Family members sign in with the shared family code. The server checks it.
-  const handleMemberLogin = async (e) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const name = String(data.get('name') || '').trim();
-    const familyCode = String(data.get('familyCode') || '').trim().toLowerCase();
-    if (!name) { triggerAlert('আপনার নাম লিখুন।', 'error'); return; }
-    setBusy(true);
-    try {
-      await signIn(FAMILY_EMAIL, familyCode);
-      setCurrentUser({ id: 'guest', role: 'Member', name, email: '' });
-      setIsAuthenticated(true);
-      addLog(`সদস্য "${name}" সফলভাবে লগইন করেছেন`);
-      triggerAlert(`স্বাগতম, ${name}! আপনার সেশন সক্রিয় হয়েছে।`, 'success');
-    } catch (err) {
-      triggerAlert(err.status === 400 ? 'পারিবারিক কোড সঠিক নয়!' : 'লগইন করা যায়নি, ইন্টারনেট সংযোগ দেখুন।', 'error');
-    } finally {
-      setBusy(false);
-    }
+  const handleFamilyEnter = (member) => {
+    setCurrentUser({ id: member.id, role: 'Member', name: member.name, email: '' });
+    setIsAuthenticated(true);
+    addLog(`সদস্য "${member.name}" সফলভাবে লগইন করেছেন`);
+    triggerAlert(`স্বাগতম, ${member.name}! আপনার সেশন সক্রিয় হয়েছে।`, 'success');
   };
 
   // A member's own account: only an approved one gets in.
@@ -999,22 +986,8 @@ export default function App() {
               </div>
             )}
 
-            {/* Member Login Form */}
-            {authMode === 'member' && (
-              <form onSubmit={handleMemberLogin} className="space-y-4 text-xs">
-                <div>
-                  <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">আপনার নাম</label>
-                  <input required name="name" type="text" autoComplete="name" placeholder="আপনার পুরো নাম লিখুন" className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
-                </div>
-                <div>
-                  <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1 flex items-center gap-1"><Lock className="w-3 h-3" /> পারিবারিক কোড</label>
-                  <input required name="familyCode" type="password" autoComplete="off" placeholder="পরিবারের গোপন কোড" className={`w-full border rounded-xl p-3 bg-transparent ${theme.input}`} />
-                </div>
-                <button type="submit" disabled={busy} className="w-full bg-[#1E3F20] text-white p-3.5 rounded-xl font-bold hover:bg-[#112212] transition-all border border-[#D4AF37] text-sm disabled:opacity-60">
-                  {busy ? 'যাচাই করা হচ্ছে...' : 'পারিবারিক আর্কাইভে প্রবেশ করুন'}
-                </button>
-              </form>
-            )}
+            {/* Family code, then pick who you are */}
+            {authMode === 'member' && <FamilyLogin inputCls={theme.input} onEnter={handleFamilyEnter} />}
 
             {/* Personal account: login, sign-up, forgot password */}
             {authMode === 'account' && accView === 'login' && (
