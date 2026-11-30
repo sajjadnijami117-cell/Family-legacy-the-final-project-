@@ -157,6 +157,19 @@ export async function updateRow(table, id, patch) {
   });
 }
 
+// Asks the e-mail function to send any vote e-mails that are due (super admin only; the 10-minute schedule does the same).
+export async function pollMailRun() {
+  if (!memorySession) throw new Error('not signed in');
+  if (memorySession.expires_at - 60 < Date.now() / 1000) await refreshSession();
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/poll-mail`, {
+    method: 'POST',
+    headers: { apikey: PUBLISHABLE_KEY, Authorization: `Bearer ${memorySession.access_token}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  if (!res.ok) throw await errorFrom(res);
+  return res.json();
+}
+
 // Member-account actions (sign-up, e-mail code, approval, password reset) run in an Edge Function.
 // authed=false is for the public actions (forgot password).
 export async function accountCall(action, body = {}, authed = true) {

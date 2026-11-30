@@ -8,6 +8,7 @@ import { NewsletterPage } from './components/Extras4';
 import { EidStrip } from './components/Extras5';
 import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './components/Extras6';
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
+import { PollsPage, PollsAdmin } from './components/Polls';
 import { FamilyLogin, AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
 import { CapsulePage, CapsuleBanner, PerspectiveContext, PerspectiveBar, usePerspective } from './components/Extras3';
 import { UpcomingPanel, RelationTool, MemberMultiSelect, TaggedMembers, MemberLinks, RequestForm, BackupPanel, FamilyCodeForm, InstallButton } from './components/Extras';
@@ -355,7 +356,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const t = new URLSearchParams(window.location.search).get('tab');
-      return ['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'request'].includes(t) ? t : 'dashboard';
+      return ['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'polls', 'request'].includes(t) ? t : 'dashboard';
     } catch { return 'dashboard'; }
   });
   const [adminTab, setAdminTab] = useState('overview');
@@ -1078,6 +1079,11 @@ export default function App() {
                 )}
               </button>
             )}
+            {isSuperAdmin && (
+              <button onClick={() => setAdminTab('polls')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'polls' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
+                🗳️ ভোট ব্যবস্থাপনা
+              </button>
+            )}
             {canAddPending && (
               <button onClick={() => setAdminTab('addPending')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'addPending' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
                 <UserPlus className="w-4 h-4" /> নতুন সদস্য যোগ করুন
@@ -1129,6 +1135,7 @@ export default function App() {
                 { tab: 'members', icon: Users, label: 'সদস্য ব্যবস্থাপনা' },
                 ...(isSuperAdmin ? [{ tab: 'pending', icon: UserCheck, label: 'পেন্ডিং অনুরোধ', badge: pendingMembers.length }] : []),
                 ...(isSuperAdmin ? [{ tab: 'accounts', icon: Mail, label: 'সদস্য অ্যাকাউন্ট', badge: accountRows.filter(r => r.status === 'pending_approval').length }] : []),
+                ...(isSuperAdmin ? [{ tab: 'polls', icon: Award, label: 'ভোট ব্যবস্থাপনা' }] : []),
                 ...(canAddPending ? [{ tab: 'addPending', icon: UserPlus, label: 'নতুন সদস্য যোগ করুন' }] : []),
                 { tab: 'events', icon: Calendar, label: 'টাইমলাইন / ইভেন্ট' },
                 { tab: 'gallery', icon: Image, label: 'গ্যালারি ব্যবস্থাপনা' },
@@ -1162,6 +1169,7 @@ export default function App() {
                 {adminTab === 'members' && '👥 সদস্য ব্যবস্থাপনা'}
                 {adminTab === 'pending' && '⏳ পেন্ডিং সদস্য অনুরোধ'}
                 {adminTab === 'accounts' && '🔑 সদস্য অ্যাকাউন্ট'}
+                {adminTab === 'polls' && '🗳️ ভোট ব্যবস্থাপনা'}
                 {adminTab === 'addPending' && '➕ নতুন সদস্য যোগ করুন'}
                 {adminTab === 'events' && '📅 টাইমলাইন / ইভেন্ট ব্যবস্থাপনা'}
                 {adminTab === 'gallery' && '🖼️ গ্যালারি ব্যবস্থাপনা'}
@@ -1568,6 +1576,10 @@ export default function App() {
             </div>
           )}
 
+          {adminTab === 'polls' && isSuperAdmin && (
+            <PollsAdmin members={members} notify={triggerAlert} inputCls={theme.input} cardCls={theme.card} />
+          )}
+
           {adminTab === 'admins' && isSuperAdmin && (
             <div className="space-y-4">
               <FamilyCodeForm />
@@ -1933,7 +1945,7 @@ export default function App() {
 
         {/* Desktop Nav */}
         <div className="hidden lg:flex flex-wrap items-center gap-1 bg-black/25 p-1 rounded-xl">
-          {['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'request'].map(tab => (
+          {['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'polls', 'request'].map(tab => (
             <button key={tab} onClick={() => setActiveTab(tab)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${activeTab === tab ? 'bg-[#D4AF37] text-black shadow' : 'hover:bg-white/5'}`}>
               {tab === 'dashboard' && <><Home className="w-3.5 h-3.5" /> হোম</>}
               {tab === 'tree' && <><TreeDeciduous className="w-3.5 h-3.5" /> পারিবারিক গাছ</>}
@@ -1945,6 +1957,7 @@ export default function App() {
               {tab === 'newsletter' && <>📰 পত্রিকা</>}
               {tab === 'eid' && <>🌙 ঈদের ফিতা</>}
               {tab === 'story' && <>📖 জীবনী</>}
+                {tab === 'polls' && <>🗳️ ভোট</>}
               {tab === 'request' && <>✉️ তথ্য পাঠান</>}
             </button>
           ))}
@@ -1973,7 +1986,7 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setMobileMenuOpen(false)}>
           <div className={`fixed right-0 top-0 bottom-0 z-50 w-64 max-w-[80vw] ${theme.nav} text-white p-4 pt-16 space-y-1 overflow-y-auto shadow-2xl`} onClick={e => e.stopPropagation()}>
-            {['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'request'].map(tab => (
+            {['dashboard', 'tree', 'directory', 'gallery', 'timeline', 'memorial', 'capsules', 'newsletter', 'eid', 'story', 'polls', 'request'].map(tab => (
               <button key={tab} onClick={() => { setActiveTab(tab); setMobileMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${activeTab === tab ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
                 {tab === 'dashboard' && <><Home className="w-4 h-4" /> হোম ড্যাশবোর্ড</>}
                 {tab === 'tree' && <><TreeDeciduous className="w-4 h-4" /> পারিবারিক গাছ</>}
@@ -1985,6 +1998,7 @@ export default function App() {
                 {tab === 'newsletter' && <>📰 পত্রিকা</>}
                 {tab === 'eid' && <>🌙 ঈদের ফিতা</>}
                 {tab === 'story' && <>📖 জীবনী</>}
+                {tab === 'polls' && <>🗳️ ভোট</>}
                 {tab === 'request' && <>✉️ তথ্য পাঠান</>}
               </button>
             ))}
@@ -2205,6 +2219,10 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === 'polls' && (
+          <PollsPage account={myAccount} members={members} notify={triggerAlert} inputCls={theme.input} cardCls={theme.card} />
+        )}
+
         {activeTab === 'story' && (
           <div className={`p-4 lg:p-6 rounded-2xl border ${theme.card}`}>
             <LifeBook members={members} gallery={gallery} events={events} onOpenMember={setSelectedMember} />
@@ -2309,7 +2327,7 @@ export default function App() {
       <footer className="bg-[#1E3F20] text-gray-400 text-center py-4 border-t border-[#D4AF37] text-[10px] font-bold space-y-1">
         <p>🛡️ {archiveTitle} &copy; ২০২৬ | সর্বস্বত্ব সংরক্ষিত</p>
         <p className="text-[#D4AF37]">ডিজিটাল কূলবৃক্ষ এবং প্রজন্মের স্মৃতি সংরক্ষণের একমাত্র বিশ্বস্ত পোর্টাল</p>
-      <p className="opacity-60 font-normal">সংস্করণ ৩০ নভেম্বর · ২</p>
+      <p className="opacity-60 font-normal">সংস্করণ ১ ডিসেম্বর · ১</p>
         </footer>
     </div>
   );
