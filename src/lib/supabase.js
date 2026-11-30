@@ -157,7 +157,28 @@ export async function updateRow(table, id, patch) {
   });
 }
 
-export const COMMUNITY_URL = `${SUPABASE_URL}/functions/v1/community`;
+// Member-account actions (sign-up, e-mail code, approval, password reset) run in an Edge Function.
+// authed=false is for the public actions (forgot password).
+export async function accountCall(action, body = {}, authed = true) {
+  let token = PUBLISHABLE_KEY;
+  if (authed) {
+    if (!memorySession) throw new Error('not signed in');
+    if (memorySession.expires_at - 60 < Date.now() / 1000) await refreshSession();
+    token = memorySession.access_token;
+  }
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/account-auth`, {
+    method: 'POST',
+    headers: { apikey: PUBLISHABLE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...body }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
 
 export async function deleteRow(table, id) {
   await request(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {

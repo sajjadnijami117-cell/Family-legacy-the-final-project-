@@ -8,6 +8,7 @@ import { NewsletterPage } from './components/Extras4';
 import { EidStrip } from './components/Extras5';
 import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './components/Extras6';
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
+import { AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
 import { CapsulePage, CapsuleBanner, PerspectiveContext, PerspectiveBar, usePerspective } from './components/Extras3';
 import { UpcomingPanel, RelationTool, MemberMultiSelect, TaggedMembers, MemberLinks, RequestForm, BackupPanel, FamilyCodeForm, InstallButton } from './components/Extras';
 import {
@@ -342,6 +343,11 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(() => loadStorage(USER_KEY, null));
   const [adminSession, setAdminSession] = useState(null);
   const [emails, setEmails] = useState({});
+  const [accView, setAccView] = useState('login'); // login | signup | forgot (inside the "my account" tab)
+  const [myAccount, setMyAccount] = useState(null);
+  const [showMyAccount, setShowMyAccount] = useState(false);
+  const [publicPhones, setPublicPhones] = useState({});
+  const [accountRows, setAccountRows] = useState([]);
   const [viewPhoto, setViewPhoto] = useState(null);
 
   // UI states
@@ -471,7 +477,7 @@ export default function App() {
         if (cancelled) return;
         if (rows.length) setAdminSession({ email: session.user.email, role: rows[0].role, name: rows[0].name });
         else if (session.user.email === FAMILY_EMAIL) setIsAuthenticated(true);
-        else await signOut();
+        else if (!(await enterAsAccount())) await signOut();
       } catch {
         await signOut();
       } finally {
@@ -509,6 +515,18 @@ export default function App() {
   useEffect(() => {
     if (adminSession?.role !== 'super') return;
     selectRows('member_emails', 'select=id,email,subscribed').then(rows => setEmails(Object.fromEntries(rows.map(r => [r.id, r])))).catch(() => {});
+  }, [adminSession]);
+  useEffect(() => {
+    if (!dataLoaded) return;
+    rpc('public_phones').then(rows => setPublicPhones(Object.fromEntries((rows || []).map(r => [r.member_id, r.phone])))).catch(() => {});
+  }, [dataLoaded]);
+  const loadAccounts = async () => {
+    const rows = await selectRows('member_accounts', 'select=user_id,member_id,requested_name,note,email,phone,phone_public,status,created_at&order=created_at.desc');
+    setAccountRows(rows);
+  };
+  useEffect(() => {
+    if (adminSession?.role !== 'super') return;
+    loadAccounts().catch(() => {});
   }, [adminSession]);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('unsub') === '1') setTimeout(() => triggerAlert('আপনাকে মাসিক পত্রিকার ইমেইল তালিকা থেকে সরানো হয়েছে।', 'info'), 800);
@@ -572,6 +590,50 @@ export default function App() {
     }
   };
 
+  // A member's own account: only an approved one gets in.
+  const enterAsAccount = async () => {
+    const rows = await selectRows('member_accounts', 'select=user_id,member_id,email,phone,phone_public,status');
+    const acc = rows[0];
+    if (!acc || acc.status !== 'approved' || !acc.member_id) return false;
+    let name = 'সদস্য';
+    try {
+      const m = await selectRows('members', `select=data&id=eq.${encodeURIComponent(acc.member_id)}`);
+      name = String(m[0]?.data?.name || name).replace(/\s+/g, ' ').trim();
+    } catch { /* name is only for display */ }
+    setMyAccount(acc);
+    setCurrentUser({ id: acc.member_id, role: 'Member', name, email: acc.email });
+    setIsAuthenticated(true);
+    return true;
+  };
+
+  const handleAccountLogin = async (email, password) => {
+    setBusy(true);
+    try {
+      await signIn(email, password);
+      const adminRows = await selectRows('admins', 'select=role,name');
+      if (adminRows.length) {
+        setAdminSession({ email, role: adminRows[0].role, name: adminRows[0].name });
+        return;
+      }
+      if (await enterAsAccount()) {
+        addLog('সদস্য নিজের অ্যাকাউন্টে লগইন করেছেন');
+        triggerAlert('স্বাগতম! আপনার অ্যাকাউন্টে প্রবেশ করেছেন।', 'success');
+      } else {
+        await signOut();
+        triggerAlert('আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি বা বন্ধ আছে।', 'error');
+      }
+    } catch (err) {
+      const m = String(err.message || '').toLowerCase();
+      triggerAlert(
+        m.includes('banned') ? 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি বা বন্ধ আছে।'
+          : m.includes('not confirmed') ? 'ইমেইল যাচাই শেষ হয়নি। "নতুন অ্যাকাউন্ট খুলুন" থেকে আবার চেষ্টা করুন।'
+          : err.status === 400 ? 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়!'
+          : 'লগইন করা যায়নি, ইন্টারনেট সংযোগ দেখুন।', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // Admins (super and assistant) sign in with their own email and password.
   const handleAdminLogin = async (e) => {
     e.preventDefault();
@@ -607,6 +669,7 @@ export default function App() {
     setCurrentUser(null);
     setDataLoaded(false);
     setMembers([]); setPendingMembers([]); setEvents([]); setGallery([]); setLogs([]); setAssistantAdmins([]);
+    setMyAccount(null); setShowMyAccount(false); setPublicPhones({}); setAccountRows([]); setAccView('login');
     snapshots.current = { members: {}, pending_members: {}, events: {}, gallery: {} };
     triggerAlert('আপনি সফলভাবে বিদায় নিয়েছেন।', 'info');
   };
@@ -920,7 +983,10 @@ export default function App() {
           <div className="p-6">
             <div className="flex border-b border-gray-200 dark:border-white/10 mb-6">
               <button onClick={() => setAuthMode('member')} className={`flex-1 pb-3 text-xs md:text-sm font-bold transition-all ${authMode === 'member' ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]' : 'text-gray-400'}`}>
-                <Users className="w-4 h-4 inline mr-1" /> সদস্য লগইন
+                <Users className="w-4 h-4 inline mr-1" /> পারিবারিক কোড
+              </button>
+              <button onClick={() => { setAuthMode('account'); setAccView('login'); }} className={`flex-1 pb-3 text-xs md:text-sm font-bold transition-all ${authMode === 'account' ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]' : 'text-gray-400'}`}>
+                <Mail className="w-4 h-4 inline mr-1" /> আমার অ্যাকাউন্ট
               </button>
               <button onClick={() => setAuthMode('admin')} className={`flex-1 pb-3 text-xs md:text-sm font-bold transition-all ${authMode === 'admin' ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]' : 'text-gray-400'}`}>
                 <Shield className="w-4 h-4 inline mr-1" /> অ্যাডমিন লগইন
@@ -949,6 +1015,13 @@ export default function App() {
                 </button>
               </form>
             )}
+
+            {/* Personal account: login, sign-up, forgot password */}
+            {authMode === 'account' && accView === 'login' && (
+              <AccountLogin inputCls={theme.input} busy={busy} onLogin={handleAccountLogin} onSignup={() => setAccView('signup')} onForgot={() => setAccView('forgot')} />
+            )}
+            {authMode === 'account' && accView === 'signup' && <SignupFlow inputCls={theme.input} onBack={() => setAccView('login')} />}
+            {authMode === 'account' && accView === 'forgot' && <ForgotFlow inputCls={theme.input} onBack={() => setAccView('login')} />}
 
             {/* Admin Login Form */}
             {authMode === 'admin' && (
@@ -1024,6 +1097,14 @@ export default function App() {
                 )}
               </button>
             )}
+            {isSuperAdmin && (
+              <button onClick={() => { setAdminTab('accounts'); loadAccounts().catch(() => {}); }} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'accounts' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
+                <Mail className="w-4 h-4" /> সদস্য অ্যাকাউন্ট
+                {accountRows.filter(r => r.status === 'pending_approval').length > 0 && (
+                  <span className="ml-auto bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{accountRows.filter(r => r.status === 'pending_approval').length}</span>
+                )}
+              </button>
+            )}
             {canAddPending && (
               <button onClick={() => setAdminTab('addPending')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'addPending' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
                 <UserPlus className="w-4 h-4" /> নতুন সদস্য যোগ করুন
@@ -1074,6 +1155,7 @@ export default function App() {
                 { tab: 'overview', icon: BarChart3, label: 'ওভারভিউ' },
                 { tab: 'members', icon: Users, label: 'সদস্য ব্যবস্থাপনা' },
                 ...(isSuperAdmin ? [{ tab: 'pending', icon: UserCheck, label: 'পেন্ডিং অনুরোধ', badge: pendingMembers.length }] : []),
+                ...(isSuperAdmin ? [{ tab: 'accounts', icon: Mail, label: 'সদস্য অ্যাকাউন্ট', badge: accountRows.filter(r => r.status === 'pending_approval').length }] : []),
                 ...(canAddPending ? [{ tab: 'addPending', icon: UserPlus, label: 'নতুন সদস্য যোগ করুন' }] : []),
                 { tab: 'events', icon: Calendar, label: 'টাইমলাইন / ইভেন্ট' },
                 { tab: 'gallery', icon: Image, label: 'গ্যালারি ব্যবস্থাপনা' },
@@ -1106,6 +1188,7 @@ export default function App() {
                 {adminTab === 'overview' && '📊 অ্যাডমিন ড্যাশবোর্ড ওভারভিউ'}
                 {adminTab === 'members' && '👥 সদস্য ব্যবস্থাপনা'}
                 {adminTab === 'pending' && '⏳ পেন্ডিং সদস্য অনুরোধ'}
+                {adminTab === 'accounts' && '🔑 সদস্য অ্যাকাউন্ট'}
                 {adminTab === 'addPending' && '➕ নতুন সদস্য যোগ করুন'}
                 {adminTab === 'events' && '📅 টাইমলাইন / ইভেন্ট ব্যবস্থাপনা'}
                 {adminTab === 'gallery' && '🖼️ গ্যালারি ব্যবস্থাপনা'}
@@ -1506,6 +1589,12 @@ export default function App() {
           )}
 
           {/* ===== ADMIN TAB: ADMIN MANAGEMENT ===== */}
+          {adminTab === 'accounts' && isSuperAdmin && (
+            <div className={`p-6 rounded-2xl border ${theme.card}`}>
+              <AccountsAdmin rows={accountRows} members={members} reload={loadAccounts} notify={triggerAlert} inputCls={theme.input} cardCls={theme.card} />
+            </div>
+          )}
+
           {adminTab === 'admins' && isSuperAdmin && (
             <div className="space-y-4">
               <FamilyCodeForm />
@@ -1592,7 +1681,7 @@ export default function App() {
                     <InfoRow icon={<MapPin className="w-3.5 h-3.5 text-emerald-500" />} label="স্থান" value={knownPob(selectedMember) || '—'} />
                     <InfoRow icon={<Briefcase className="w-3.5 h-3.5 text-emerald-500" />} label="পেশা" value={selectedMember.profession || '-'} />
                     <InfoRow icon={<GraduationCap className="w-3.5 h-3.5 text-emerald-500" />} label="শিক্ষা" value={selectedMember.education || '-'} />
-                    <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={selectedMember.phone || 'গোপন'} />
+                    <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={publicPhones[selectedMember.id] || selectedMember.phone || 'গোপন'} />
                     <InfoRow icon={<Map className="w-3.5 h-3.5 text-emerald-500" />} label="ঠিকানা" value={selectedMember.address || '-'} />
                   </div>
                 )}
@@ -1603,7 +1692,7 @@ export default function App() {
                   {selectedMember.marriageDate && <p>💒 <strong>বিবাহ:</strong> {formatDate(selectedMember.marriageDate)}</p>}
                 </div>
                 <MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />
-                {!selectedMember.isDeceased && <ContactButtons phone={selectedMember.phone} />}
+                {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id] || selectedMember.phone} />}
               </div>
             </div>
           </div>
@@ -1899,6 +1988,7 @@ export default function App() {
               <p className="font-bold leading-tight max-w-[100px] truncate">{currentUser?.name}</p>
               <p className="text-[#D4AF37] font-semibold">{familyLabel}</p>
             </div>
+            {myAccount && <button onClick={() => setShowMyAccount(true)} className="p-1 rounded-lg hover:bg-white/10 text-[#D4AF37]" title="আমার অ্যাকাউন্ট" aria-label="আমার অ্যাকাউন্ট"><Settings className="w-3.5 h-3.5" /></button>}
             <button onClick={handleSignOut} className="p-1 rounded-lg hover:bg-red-500/10 text-red-400" title="লগআউট">
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -1927,6 +2017,7 @@ export default function App() {
             ))}
             <div className="pt-4 border-t border-white/10">
               <p className="text-xs font-bold px-4 py-2 text-[#D4AF37]">{currentUser?.name}</p>
+              {myAccount && <button onClick={() => { setShowMyAccount(true); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">👤 আমার অ্যাকাউন্ট</button>}
               <button onClick={() => { setThemeMode(isDark ? 'light' : 'dark'); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} থিম পরিবর্তন
               </button>
@@ -2192,6 +2283,13 @@ export default function App() {
       )}
 
       {/* ===== MEMBER VIEW MODAL ===== */}
+      {showMyAccount && myAccount && (
+        <MyAccountModal account={myAccount} name={currentUser?.name} inputCls={theme.input}
+          onClose={() => setShowMyAccount(false)}
+          onSaved={(a) => { setMyAccount(a); setPublicPhones(p => { const n = { ...p }; if (a.phone_public) n[a.member_id] = a.phone; else delete n[a.member_id]; return n; }); }}
+          onLogout={() => { setShowMyAccount(false); handleSignOut(); }} />
+      )}
+
       {selectedMember && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex overflow-y-auto p-4" onClick={() => setSelectedMember(null)}>
 <button type="button" aria-label="বন্ধ করুন" onClick={(e) => { e.stopPropagation(); setSelectedMember(null); }} className="fixed top-4 right-4 z-[60] bg-black/70 text-white rounded-full px-3 py-1.5 text-xs font-bold shadow-lg">✕ বন্ধ</button>
@@ -2215,7 +2313,7 @@ export default function App() {
                   <InfoRow icon={<MapPin className="w-3.5 h-3.5 text-emerald-500" />} label="স্থান" value={knownPob(selectedMember) || '—'} />
                   <InfoRow icon={<Briefcase className="w-3.5 h-3.5 text-emerald-500" />} label="পেশা" value={selectedMember.profession || '-'} />
                   <InfoRow icon={<GraduationCap className="w-3.5 h-3.5 text-emerald-500" />} label="শিক্ষা" value={selectedMember.education || '-'} />
-                  <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={selectedMember.phone || 'গোপন'} />
+                  <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={publicPhones[selectedMember.id] || selectedMember.phone || 'গোপন'} />
                   <InfoRow icon={<Map className="w-3.5 h-3.5 text-emerald-500" />} label="ঠিকানা" value={selectedMember.address || '-'} />
                 </div>
               )}
@@ -2227,7 +2325,7 @@ export default function App() {
                 
               </div>
               <MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />
-              {!selectedMember.isDeceased && <ContactButtons phone={selectedMember.phone} />}
+              {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id] || selectedMember.phone} />}
               {!isAdmin && members.some(m => m.id === selectedMember.id) && <CorrectionForm member={selectedMember} />}
             </div>
           </div>
@@ -2238,7 +2336,7 @@ export default function App() {
       <footer className="bg-[#1E3F20] text-gray-400 text-center py-4 border-t border-[#D4AF37] text-[10px] font-bold space-y-1">
         <p>🛡️ {archiveTitle} &copy; ২০২৬ | সর্বস্বত্ব সংরক্ষিত</p>
         <p className="text-[#D4AF37]">ডিজিটাল কূলবৃক্ষ এবং প্রজন্মের স্মৃতি সংরক্ষণের একমাত্র বিশ্বস্ত পোর্টাল</p>
-      <p className="opacity-60 font-normal">সংস্করণ ৩০ নভেম্বর · ১</p>
+      <p className="opacity-60 font-normal">সংস্করণ ৩০ নভেম্বর · ২</p>
         </footer>
     </div>
   );
