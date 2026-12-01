@@ -9,6 +9,7 @@ import { EidStrip } from './components/Extras5';
 import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './components/Extras6';
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
 import { MfaCodeForm, SecurityPanel } from './components/Mfa.jsx';
+import { EmailSettings } from './components/EmailSettings';
 import { PollsPage, PollsAdmin } from './components/Polls';
 import { BackupExtras } from './components/Backup';
 import { FamilyLogin, AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
