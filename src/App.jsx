@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useContext } from 'react';
 import {
-  FAMILY_EMAIL, getSession, signIn, signOut, selectRows, upsertRow, insertRow, deleteRow, rpc, uploadPhoto,
+  FAMILY_EMAIL, getSession, signIn, signOut, mfaFactors, selectRows, upsertRow, insertRow, deleteRow, rpc, uploadPhoto,
 } from './lib/supabase';
 import { StatsPanel, ContactButtons, CorrectionForm, Announcements, MemorialPage } from './components/Extras2';
 import { makeGender } from './lib/relations';
@@ -8,6 +8,7 @@ import { NewsletterPage } from './components/Extras4';
 import { EidStrip } from './components/Extras5';
 import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './components/Extras6';
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
+import { MfaCodeForm, SecurityPanel } from './components/Mfa.jsx';
 import { PollsPage, PollsAdmin } from './components/Polls';
 import { BackupExtras } from './components/Backup';
 import { FamilyLogin, AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
@@ -344,6 +345,7 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentUser, setCurrentUser] = useState(() => loadStorage(USER_KEY, null));
   const [adminSession, setAdminSession] = useState(null);
+  const [mfaStep, setMfaStep] = useState(null); // { factorId, email }
   const [emails, setEmails] = useState({});
   const [accView, setAccView] = useState('login'); // login | signup | forgot (inside the "my account" tab)
   const [myAccount, setMyAccount] = useState(null);
@@ -632,6 +634,11 @@ export default function App() {
     setBusy(true);
     try {
       await signIn(email, password);
+      const factors = await mfaFactors().catch(() => []);
+      if (factors.length) {
+        setMfaStep({ factorId: factors[0].id, email });
+        return;
+      }
       const rows = await selectRows('admins', 'select=role,name');
       if (!rows.length) {
         await signOut();
@@ -647,6 +654,23 @@ export default function App() {
       setBusy(false);
     }
   };
+
+  // Called after the 6 digit code was accepted.
+  const finishAdminMfa = async () => {
+    const rows = await selectRows('admins', 'select=role,name');
+    if (!rows.length) {
+      await signOut(); setMfaStep(null);
+      triggerAlert('এই অ্যাকাউন্টটি অ্যাডমিন নয়!', 'error');
+      return;
+    }
+    const email = mfaStep?.email || getSession()?.user?.email;
+    setMfaStep(null);
+    setAdminSession({ email, role: rows[0].role, name: rows[0].name });
+    addLog(`${rows[0].role === 'super' ? 'সুপার অ্যাডমিন' : 'সহকারী অ্যাডমিন'} "${rows[0].name}" ২-ধাপ যাচাইয়ে লগইন করেছেন`);
+    triggerAlert(rows[0].role === 'super' ? 'সুপার অ্যাডমিন প্যানেলে স্বাগতম!' : `স্বাগতম, ${rows[0].name}!`, 'success');
+  };
+
+  const cancelMfa = async () => { await signOut(); setMfaStep(null); };
 
   const handleSignOut = async () => {
     addLog(isAdmin
@@ -999,7 +1023,10 @@ export default function App() {
             {authMode === 'account' && accView === 'forgot' && <ForgotFlow inputCls={theme.input} onBack={() => setAccView('login')} />}
 
             {/* Admin Login Form */}
-            {authMode === 'admin' && (
+            {authMode === 'admin' && mfaStep && (
+              <MfaCodeForm factorId={mfaStep.factorId} busy={busy} onDone={finishAdminMfa} onCancel={cancelMfa} inputCls={theme.input} />
+            )}
+            {authMode === 'admin' && !mfaStep && (
               <form onSubmit={handleAdminLogin} className="space-y-4 text-xs">
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl">
                   <p className="font-bold text-amber-800 dark:text-[#D4AF37] flex items-center gap-1.5 mb-1">
@@ -1104,6 +1131,7 @@ export default function App() {
                 <Shield className="w-4 h-4" /> অ্যাডমিন ব্যবস্থাপনা
               </button>
             )}
+            <button onClick={() => setAdminTab('security')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'security' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>🔐 নিরাপত্তা (২-ধাপ)</button>
           </nav>
 
           <div className="p-4 border-t border-[#D4AF37]/50 space-y-2">
@@ -1143,6 +1171,7 @@ export default function App() {
                 { tab: 'backup', icon: Upload, label: 'ব্যাকআপ / ইমপোর্ট' },
                 { tab: 'logs', icon: Activity, label: 'সিস্টেম লগ' },
                 ...(isSuperAdmin ? [{ tab: 'admins', icon: Shield, label: 'অ্যাডমিন ব্যবস্থাপনা' }] : []),
+                { tab: 'security', icon: Shield, label: '🔐 নিরাপত্তা (২-ধাপ)' },
               ].map(item => (
                 <button key={item.tab} onClick={() => { setAdminTab(item.tab); setMobileMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === item.tab ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
                   <item.icon className="w-4 h-4" /> {item.label}
@@ -1177,6 +1206,7 @@ export default function App() {
                 {adminTab === 'backup' && '💾 ব্যাকআপ / ইমপোর্ট'}
                 {adminTab === 'logs' && '📋 সিস্টেম লগ'}
                 {adminTab === 'admins' && '🛡️ অ্যাডমিন ব্যবস্থাপনা'}
+                {adminTab === 'security' && '🔐 নিরাপত্তা'}
               </h1>
               <p className="text-xs text-gray-400 mt-1">
                 {isSuperAdmin ? 'সুপার অ্যাডমিন হিসেবে আপনার সম্পূর্ণ নিয়ন্ত্রণ' : 'সহকারী অ্যাডমিন হিসেবে আপনার সীমিত নিয়ন্ত্রণ'}
@@ -1583,6 +1613,8 @@ export default function App() {
           {adminTab === 'polls' && isSuperAdmin && (
             <PollsAdmin members={members} notify={triggerAlert} inputCls={theme.input} cardCls={theme.card} />
           )}
+
+          {adminTab === 'security' && <SecurityPanel cardCls={theme.card} />}
 
           {adminTab === 'admins' && isSuperAdmin && (
             <div className="space-y-4">

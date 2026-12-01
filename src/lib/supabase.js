@@ -234,3 +234,47 @@ export async function uploadPhoto(blob) {
   });
   return `${SUPABASE_URL}/storage/v1/object/public/photos/${name}`;
 }
+
+// ===== Two-step verification (authenticator app, TOTP) for admins =====
+const authCall = async (path, options = {}) => {
+  const res = await request(`/auth/v1${path}`, options);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+};
+
+// Verified authenticator factors of the signed-in user.
+export async function mfaFactors() {
+  const user = await authCall('/user');
+  return (user?.factors || []).filter((f) => f.factor_type === 'totp' && f.status === 'verified');
+}
+
+// Starts enrolling an authenticator app. Returns { id, qr (svg markup), secret }.
+export async function mfaEnroll() {
+  // Remove half-finished attempts first, otherwise a new enrolment is refused.
+  const user = await authCall('/user');
+  for (const f of user?.factors || []) {
+    if (f.status !== 'verified') await authCall(`/factors/${f.id}`, { method: 'DELETE' }).catch(() => {});
+  }
+  const body = await authCall('/factors', {
+    method: 'POST',
+    headers: json,
+    body: JSON.stringify({ factor_type: 'totp', friendly_name: `app-${Date.now()}` }),
+  });
+  return { id: body.id, qr: body.totp?.qr_code || '', secret: body.totp?.secret || '' };
+}
+
+// Checks a 6 digit code. On success the session is upgraded (aal2).
+export async function mfaVerify(factorId, code) {
+  const ch = await authCall(`/factors/${factorId}/challenge`, { method: 'POST', headers: json, body: '{}' });
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/factors/${factorId}/verify`, {
+    method: 'POST',
+    headers: { ...authHeaders(memorySession.access_token), ...json },
+    body: JSON.stringify({ challenge_id: ch.id, code: String(code).trim() }),
+  });
+  if (!res.ok) throw await errorFrom(res);
+  setSession(toSession(await res.json()));
+}
+
+export async function mfaRemove(factorId) {
+  await authCall(`/factors/${factorId}`, { method: 'DELETE' });
+}
