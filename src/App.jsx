@@ -1131,6 +1131,9 @@ export default function App() {
             <button onClick={() => setAdminTab('gallery')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'gallery' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
               <Image className="w-4 h-4" /> গ্যালারি ব্যবস্থাপনা
             </button>
+            <button onClick={() => setAdminTab('backup')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'backup' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
+              <Upload className="w-4 h-4" /> ব্যাকআপ / ইমপোর্ট
+            </button>
             <button onClick={() => setAdminTab('logs')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'logs' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
               <Activity className="w-4 h-4" /> সিস্টেম লগ
             </button>

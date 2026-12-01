@@ -5,11 +5,12 @@ import './index.css'
 import App from './App.jsx'
 import { LangToggle } from './components/Extras2'
 import { startI18n } from './lib/i18n'
+import { AppBoundary } from './components/AppBoundary'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <AppBoundary><App /></AppBoundary>
       <LangToggle />
     </BrowserRouter>
   </StrictMode>,
