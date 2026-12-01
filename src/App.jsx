@@ -9,6 +9,7 @@ import { EidStrip } from './components/Extras5';
 import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './components/Extras6';
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
 import { PollsPage, PollsAdmin } from './components/Polls';
+import { BackupExtras } from './components/Backup';
 import { FamilyLogin, AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
 import { CapsulePage, CapsuleBanner, PerspectiveContext, PerspectiveBar, usePerspective } from './components/Extras3';
 import { UpcomingPanel, RelationTool, MemberMultiSelect, TaggedMembers, MemberLinks, RequestForm, BackupPanel, FamilyCodeForm, InstallButton } from './components/Extras';
@@ -1552,7 +1553,10 @@ export default function App() {
 
           {/* ===== ADMIN TAB: BACKUP ===== */}
           {adminTab === 'backup' && (
-            <BackupPanel members={members} pendingMembers={pendingMembers} events={events} gallery={gallery} isSuperAdmin={isSuperAdmin} onImport={handleImport} />
+            <div className="space-y-4">
+              <BackupExtras members={members} title={archiveTitle} isSuperAdmin={isSuperAdmin} notify={triggerAlert} cardCls={theme.card} />
+              <BackupPanel members={members} pendingMembers={pendingMembers} events={events} gallery={gallery} isSuperAdmin={isSuperAdmin} onImport={handleImport} />
+            </div>
           )}
 
           {/* ===== ADMIN TAB: LOGS ===== */}

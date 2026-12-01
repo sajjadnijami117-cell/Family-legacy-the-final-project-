@@ -170,6 +170,19 @@ export async function pollMailRun() {
   return res.json();
 }
 
+// Asks the backup function to e-mail a full backup to the super admin(s) now (the weekly schedule does the same).
+export async function backupMailRun() {
+  if (!memorySession) throw new Error('not signed in');
+  if (memorySession.expires_at - 60 < Date.now() / 1000) await refreshSession();
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/backup-mail`, {
+    method: 'POST',
+    headers: { apikey: PUBLISHABLE_KEY, Authorization: `Bearer ${memorySession.access_token}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  if (!res.ok) throw await errorFrom(res);
+  return res.json();
+}
+
 // Member-account actions (sign-up, e-mail code, approval, password reset) run in an Edge Function.
 // authed=false is for the public actions (forgot password).
 export async function accountCall(action, body = {}, authed = true) {
