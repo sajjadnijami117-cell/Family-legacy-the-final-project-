@@ -37,7 +37,7 @@ export function MfaCodeForm({ factorId, busy, onDone, onCancel, inputCls = '' })
 }
 
 // Admin tab: turn two-step verification on or off.
-export function SecurityPanel({ cardCls = '' }) {
+export function SecurityPanel({ cardCls = '', onLog }) {
   const [factors, setFactors] = useState(null);
   const [enroll, setEnroll] = useState(null);
   const [code, setCode] = useState('');
@@ -60,7 +60,7 @@ export function SecurityPanel({ cardCls = '' }) {
     try {
       await mfaVerify(enroll.id, code);
       setEnroll(null); setCode('');
-      setMsg('✅ ২-ধাপ যাচাই চালু হয়েছে। এরপর থেকে লগইনে কোড লাগবে।');
+      onLog?.('২-ধাপ যাচাই চালু করা হয়েছে'); setMsg('✅ ২-ধাপ যাচাই চালু হয়েছে। এরপর থেকে লগইনে কোড লাগবে।');
       await load();
     } catch { setMsg('কোডটি সঠিক নয়। অ্যাপের বর্তমান কোড দিন।'); setCode(''); }
     setWait(false);
@@ -68,7 +68,7 @@ export function SecurityPanel({ cardCls = '' }) {
   const off = async () => {
     if (!window.confirm('২-ধাপ যাচাই বন্ধ করবেন? অ্যাকাউন্টের নিরাপত্তা কমে যাবে।')) return;
     setWait(true); setMsg('');
-    try { for (const f of factors) await mfaRemove(f.id); setMsg('২-ধাপ যাচাই বন্ধ করা হয়েছে।'); await load(); }
+    try { for (const f of factors) await mfaRemove(f.id); onLog?.('২-ধাপ যাচাই বন্ধ করা হয়েছে'); setMsg('২-ধাপ যাচাই বন্ধ করা হয়েছে।'); await load(); }
     catch { setMsg('বন্ধ করা যায়নি।'); }
     setWait(false);
   };

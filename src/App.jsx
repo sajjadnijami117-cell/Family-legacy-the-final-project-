@@ -491,6 +491,13 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
 
+  // Links in the admin e-mails (?admin=accounts) open that admin tab after sign-in.
+  useEffect(() => {
+    if (!adminSession) return;
+    const t = new URLSearchParams(window.location.search).get('admin');
+    if (['accounts', 'pending', 'polls', 'logs', 'security', 'admins', 'emails'].includes(t)) setAdminTab(t);
+  }, [adminSession]);
+
   // Load the data once somebody is signed in.
   useEffect(() => {
     if (!(isAuthenticated || adminSession) || dataLoaded || loadingRef.current) return;
@@ -1131,6 +1138,7 @@ export default function App() {
                 <Shield className="w-4 h-4" /> অ্যাডমিন ব্যবস্থাপনা
               </button>
             )}
+            {isSuperAdmin && <button onClick={() => setAdminTab('emails')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'emails' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>📧 ইমেইল সেটিংস</button>}
             <button onClick={() => setAdminTab('security')} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === 'security' ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>🔐 নিরাপত্তা (২-ধাপ)</button>
           </nav>
 
@@ -1171,6 +1179,7 @@ export default function App() {
                 { tab: 'backup', icon: Upload, label: 'ব্যাকআপ / ইমপোর্ট' },
                 { tab: 'logs', icon: Activity, label: 'সিস্টেম লগ' },
                 ...(isSuperAdmin ? [{ tab: 'admins', icon: Shield, label: 'অ্যাডমিন ব্যবস্থাপনা' }] : []),
+                ...(isSuperAdmin ? [{ tab: 'emails', icon: Shield, label: '📧 ইমেইল সেটিংস' }] : []),
                 { tab: 'security', icon: Shield, label: '🔐 নিরাপত্তা (২-ধাপ)' },
               ].map(item => (
                 <button key={item.tab} onClick={() => { setAdminTab(item.tab); setMobileMenuOpen(false); }} className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${adminTab === item.tab ? 'bg-[#D4AF37] text-black' : 'hover:bg-white/10'}`}>
@@ -1207,6 +1216,7 @@ export default function App() {
                 {adminTab === 'logs' && '📋 সিস্টেম লগ'}
                 {adminTab === 'admins' && '🛡️ অ্যাডমিন ব্যবস্থাপনা'}
                 {adminTab === 'security' && '🔐 নিরাপত্তা'}
+                {adminTab === 'emails' && '📧 ইমেইল সেটিংস'}
               </h1>
               <p className="text-xs text-gray-400 mt-1">
                 {isSuperAdmin ? 'সুপার অ্যাডমিন হিসেবে আপনার সম্পূর্ণ নিয়ন্ত্রণ' : 'সহকারী অ্যাডমিন হিসেবে আপনার সীমিত নিয়ন্ত্রণ'}
@@ -1606,7 +1616,7 @@ export default function App() {
           {/* ===== ADMIN TAB: ADMIN MANAGEMENT ===== */}
           {adminTab === 'accounts' && isSuperAdmin && (
             <div className={`p-6 rounded-2xl border ${theme.card}`}>
-              <AccountsAdmin rows={accountRows} members={members} reload={loadAccounts} notify={triggerAlert} inputCls={theme.input} cardCls={theme.card} />
+              <AccountsAdmin onLog={addLog} rows={accountRows} members={members} reload={loadAccounts} notify={triggerAlert} inputCls={theme.input} cardCls={theme.card} />
             </div>
           )}
 
@@ -1614,7 +1624,8 @@ export default function App() {
             <PollsAdmin members={members} notify={triggerAlert} inputCls={theme.input} cardCls={theme.card} />
           )}
 
-          {adminTab === 'security' && <SecurityPanel cardCls={theme.card} />}
+          {adminTab === 'emails' && isSuperAdmin && <EmailSettings cardCls={theme.card} notify={triggerAlert} />}
+          {adminTab === 'security' && <SecurityPanel onLog={addLog} cardCls={theme.card} />}
 
           {adminTab === 'admins' && isSuperAdmin && (
             <div className="space-y-4">

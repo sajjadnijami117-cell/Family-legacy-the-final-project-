@@ -278,3 +278,16 @@ export async function mfaVerify(factorId, code) {
 export async function mfaRemove(factorId) {
   await authCall(`/factors/${factorId}`, { method: 'DELETE' });
 }
+
+// Sends a test e-mail to the super admin through the notification function.
+export async function notifyTest() {
+  if (!memorySession) throw new Error('not signed in');
+  if (memorySession.expires_at - 60 < Date.now() / 1000) await refreshSession();
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-notify`, {
+    method: 'POST',
+    headers: { apikey: PUBLISHABLE_KEY, Authorization: `Bearer ${memorySession.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode: 'test' }),
+  });
+  if (!res.ok) throw await errorFrom(res);
+  return res.json();
+}

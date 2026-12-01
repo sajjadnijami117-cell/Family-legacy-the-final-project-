@@ -378,7 +378,7 @@ export function MyAccountModal({ account, name, inputCls, onClose, onSaved, onLo
 // ---------- Admin: approve / reject / disable ----------
 const STATUS = { pending_email: 'ইমেইল যাচাই বাকি', pending_approval: 'অনুমোদনের অপেক্ষায়', approved: 'সক্রিয়', disabled: 'বন্ধ' };
 
-export function AccountsAdmin({ rows, members, reload, notify, inputCls, cardCls }) {
+export function AccountsAdmin({ rows, members, reload, notify, inputCls, cardCls , onLog }) {
   const [choice, setChoice] = useState({});
   const [busyId, setBusyId] = useState('');
   const [tempPw, setTempPw] = useState(null);
@@ -391,7 +391,7 @@ export function AccountsAdmin({ rows, members, reload, notify, inputCls, cardCls
     setBusyId(row.user_id);
     try {
       const r = await accountCall(action, { userId: row.user_id, ...extra });
-      if (action === 'admin_reset') setTempPw({ id: row.user_id, pw: r.password });
+      if (action === 'admin_reset') { setTempPw({ id: row.user_id, pw: r.password }); onLog?.('সদস্যের পাসওয়ার্ড অ্যাডমিন রিসেট করেছেন'); }
       else notify(action === 'approve' ? 'অনুমোদন করা হয়েছে।' : 'সম্পন্ন হয়েছে।', 'success');
       await reload();
     } catch (x) { notify(x.message, 'error'); }
