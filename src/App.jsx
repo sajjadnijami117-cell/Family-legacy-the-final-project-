@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useContext } from 'react';
 import {
   FAMILY_EMAIL, getSession, signIn, signOut, mfaFactors, selectRows, upsertRow, insertRow, deleteRow, rpc, uploadPhoto,
 } from './lib/supabase';
-import { StatsPanel, ContactButtons, CorrectionForm, Announcements, MemorialPage } from './components/Extras2';
+import { StatsPanel, ContactButtons, CorrectionForm, ReportForm, Announcements, MemorialPage } from './components/Extras2';
 import { makeGender } from './lib/relations';
 import { NewsletterPage } from './components/Extras4';
 import { EidStrip } from './components/Extras5';
@@ -10,6 +10,7 @@ import { LifeBook, BioFields, BIO_KEYS, EduFields, cleanEdu, eduText } from './c
 import { knownDob, knownBio, knownPob } from './lib/placeholders';
 import { MfaCodeForm, SecurityPanel } from './components/Mfa.jsx';
 import { EmailSettings } from './components/EmailSettings';
+import { compressImage } from './lib/images';
 import { PollsPage, PollsAdmin } from './components/Polls';
 import { BackupExtras } from './components/Backup';
 import { FamilyLogin, AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
@@ -30,7 +31,6 @@ import {
 // All family data lives in the Supabase database. Nothing secret is stored in this file:
 // the family code and admin passwords are checked by the server (Supabase Auth).
 const MAX_LOGS = 200;
-const MAX_IMAGE_SIDE = 1280;
 const USER_KEY = "family_current_user_v4"; // only remembers the display name on this device
 
 // ==========================================
@@ -46,26 +46,6 @@ const loadStorage = (key, fallback) => {
 const saveStorage = (key, data) => {
   try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* storage unavailable */ }
 };
-
-// Shrinks a picked image and returns it as a JPEG blob ready to upload.
-const compressImage = (file) => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onerror = () => reject(new Error('read failed'));
-  reader.onload = () => {
-    const img = new window.Image(); // "Image" is also the name of an icon imported above
-    img.onerror = () => reject(new Error('decode failed'));
-    img.onload = () => {
-      const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('encode failed'))), 'image/jpeg', 0.8);
-    };
-    img.src = reader.result;
-  };
-  reader.readAsDataURL(file);
-});
 
 const formatDate = (dateStr) => {
   if (!dateStr) return 'অনির্ধারিত';
@@ -744,6 +724,12 @@ export default function App() {
   const handleApprovePending = (pendingId) => {
     const pending = pendingMembers.find(p => p.id === pendingId);
     if (!pending) return;
+    if (pending.kind === 'report') {
+      setPendingMembers(prev => prev.filter(p => p.id !== pendingId));
+      addLog(`"ভুল জানানো" বার্তা দেখা হয়েছে: ${pending.name}`);
+      triggerAlert('বার্তাটি দেখা হয়েছে বলে চিহ্নিত করা হলো।', 'info');
+      return;
+    }
     if (pending.kind === 'correction') {
       const { educationJson, ...chg } = pending.changes || {};
       if (educationJson) {
@@ -1380,19 +1366,23 @@ export default function App() {
                             <img src={p.avatar} alt={p.name} className="w-12 h-12 rounded-full object-cover border-2 border-[#D4AF37]" />
                             <div>
                               <h4 className="font-bold text-sm">{p.name}</h4>
-                              <p className="text-[10px] text-gray-400">{p.profession || 'পেশা অনির্ধারিত'} • {knownPob(p) || '—'}</p>
+                              {p.kind === 'report'
+                                ? <p className="text-[11px] text-gray-500 dark:text-gray-300 max-w-md break-words">{p.bio}</p>
+                                : p.kind === 'correction'
+                                  ? <p className="text-[10px] text-gray-400 max-w-md break-words">{p.bio}</p>
+                                  : <p className="text-[10px] text-gray-400">{p.profession || 'পেশা অনির্ধারিত'} • {knownPob(p) || '—'}</p>}
                               <p className="text-[10px] text-[#D4AF37]">অনুরোধকারী: {p.requestedBy || 'অজানা'}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <button onClick={() => setSelectedMember(p)} className="px-3 py-2 rounded-xl bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition text-xs font-bold flex items-center gap-1">
+                            {p.kind !== 'report' && <button onClick={() => setSelectedMember(p)} className="px-3 py-2 rounded-xl bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition text-xs font-bold flex items-center gap-1">
                               <Eye className="w-3.5 h-3.5" /> দেখুন
-                            </button>
+                            </button>}
                             <button onClick={() => handleApprovePending(p.id)} className="px-3 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-white transition text-xs font-bold flex items-center gap-1">
-                              <CheckCircle className="w-3.5 h-3.5" /> এপ্রুভ
+                              <CheckCircle className="w-3.5 h-3.5" /> {p.kind === 'report' ? 'দেখেছি' : 'এপ্রুভ'}
                             </button>
                             <button onClick={() => handleRejectPending(p.id)} className="px-3 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition text-xs font-bold flex items-center gap-1">
-                              <XCircle className="w-3.5 h-3.5" /> প্রত্যাখ্যান
+                              <XCircle className="w-3.5 h-3.5" /> {p.kind === 'report' ? 'মুছুন' : 'প্রত্যাখ্যান'}
                             </button>
                           </div>
                         </div>
@@ -2355,7 +2345,7 @@ export default function App() {
                   <InfoRow icon={<MapPin className="w-3.5 h-3.5 text-emerald-500" />} label="স্থান" value={knownPob(selectedMember) || '—'} />
                   <InfoRow icon={<Briefcase className="w-3.5 h-3.5 text-emerald-500" />} label="পেশা" value={selectedMember.profession || '-'} />
                   <InfoRow icon={<GraduationCap className="w-3.5 h-3.5 text-emerald-500" />} label="শিক্ষা" value={selectedMember.education || '-'} />
-                  <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={publicPhones[selectedMember.id] || selectedMember.phone || 'গোপন'} />
+                  <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={publicPhones[selectedMember.id] || 'গোপন'} />
                   <InfoRow icon={<Map className="w-3.5 h-3.5 text-emerald-500" />} label="ঠিকানা" value={selectedMember.address || '-'} />
                 </div>
               )}
@@ -2367,8 +2357,12 @@ export default function App() {
                 
               </div>
               <MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />
-              {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id] || selectedMember.phone} />}
-              {!isAdmin && members.some(m => m.id === selectedMember.id) && <CorrectionForm member={selectedMember} />}
+              {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id]} />}
+              {!isAdmin && myAccount && members.some(m => m.id === selectedMember.id) && (
+                myAccount.member_id === selectedMember.id
+                  ? <CorrectionForm member={selectedMember} notify={triggerAlert} />
+                  : <ReportForm member={selectedMember} />
+              )}
             </div>
           </div>
         </div>

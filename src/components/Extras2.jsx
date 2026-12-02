@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { makeGender } from '@/lib/relations';
 import { EduFields, cleanEdu } from './Extras6';
-import { rpc } from '@/lib/supabase';
+import { rpc, selectRows, uploadOwnPhoto } from '@/lib/supabase';
+import { compressImage } from '@/lib/images';
 import { getLang, setLang, onLangChange } from '@/lib/i18n';
 
 const inputCls = 'w-full border rounded-xl p-3 bg-transparent text-xs border-gray-300 dark:border-white/10';
@@ -179,29 +180,48 @@ export function ContactButtons({ phone }) {
   );
 }
 
-// ---------- Correction request ----------
-export function CorrectionForm({ member }) {
+// ---------- Own-profile edit (only the account owner; the super admin approves) ----------
+export function CorrectionForm({ member, notify }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [photos, setPhotos] = useState({ avatar: '', cover: '' });
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    selectRows('pending_members', 'select=id&data->>kind=eq.correction').then(r => setWaiting(r.length > 0)).catch(() => {});
+  }, [open]);
   if (!open) {
-    return <button type="button" onClick={() => setOpen(true)} className="mt-4 w-full text-[11px] font-bold px-3 py-2 rounded-xl border border-emerald-600/40 text-emerald-700 dark:text-emerald-300">✏️ তথ্য সংশোধনের অনুরোধ</button>;
+    return <button type="button" onClick={() => setOpen(true)} className="mt-4 w-full text-[11px] font-bold px-3 py-2 rounded-xl border border-emerald-600/40 text-emerald-700 dark:text-emerald-300">✏️ আমার তথ্য সংশোধন করুন</button>;
   }
+  const pick = (key) => async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    setBusy(true); setMsg('ছবি আপলোড হচ্ছে...');
+    try {
+      const url = await uploadOwnPhoto(await compressImage(file));
+      setPhotos(p => ({ ...p, [key]: url }));
+      setMsg('✅ ছবি লোড হয়েছে। নিচে "অনুরোধ পাঠান" চাপুন।');
+    } catch { setMsg('❌ ছবি আপলোড করা যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।'); }
+    finally { setBusy(false); }
+  };
   const submit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    const p = { targetId: member.id, requestedBy: f.get('requestedBy') || '' };
-    for (const k of ['phone', 'profession', 'address', 'pob', 'bio', 'dob', 'marriageDate', 'personalLife', 'achievements', 'values', 'contributions', 'legacy', 'deathDate']) p[k] = f.get(k) || '';
+    const p = { targetId: member.id, avatar: photos.avatar, cover: photos.cover };
+    for (const k of ['profession', 'address', 'pob', 'bio', 'dob', 'marriageDate', 'personalLife', 'achievements', 'values', 'contributions', 'legacy']) p[k] = f.get(k) || '';
     p.education = '';
     try { const l = cleanEdu(JSON.parse(f.get('eduJson') || '[]')); if (l.length) p.educationJson = JSON.stringify(l); } catch { /* none */ }
     setBusy(true); setMsg('');
     try {
       await rpc('submit_correction_request', { p });
-      form.reset();
-      setMsg('✅ অনুরোধ পাঠানো হয়েছে। অ্যাডমিন অনুমোদন দিলে তথ্য বদলাবে।');
+      form.reset(); setPhotos({ avatar: '', cover: '' }); setWaiting(true);
+      setMsg('✅ অনুরোধ পাঠানো হয়েছে। সুপার অ্যাডমিন অনুমোদন দিলে তথ্য বদলাবে।');
+      notify?.('অনুরোধ পাঠানো হয়েছে।', 'success');
     } catch (err) {
-      setMsg('❌ ' + (String(err.message).includes('nothing to change') ? 'কোনো তথ্য লেখা হয়নি।' : 'পাঠানো যায়নি: ' + (err.message || 'ত্রুটি')));
+      const m = String(err.message || '');
+      setMsg('❌ ' + (m.includes('nothing to change') ? 'কোনো তথ্য লেখা হয়নি।' : m.includes('only your own') ? 'শুধু নিজের প্রোফাইল বদলানো যায়।' : 'পাঠানো যায়নি, আবার চেষ্টা করুন।'));
     } finally { setBusy(false); }
   };
   const field = (name, label, type = 'text') => (
@@ -209,11 +229,13 @@ export function CorrectionForm({ member }) {
   );
   return (
     <form onSubmit={submit} className="mt-4 p-3 rounded-xl border border-emerald-600/30 space-y-2" onClick={e => e.stopPropagation()}>
-      <p className="text-[11px] text-gray-400">যে তথ্য বদলাতে চান শুধু সেগুলো লিখুন। অ্যাডমিন অনুমোদন দিলে বদলাবে।</p>
+      <p className="text-[11px] text-gray-400">যে তথ্য বদলাতে চান শুধু সেগুলো লিখুন। সুপার অ্যাডমিন অনুমোদন দিলে বদলাবে। ফোন নম্বর "আমার অ্যাকাউন্ট" থেকে বদলান। বাবা-মা, স্বামী/স্ত্রী ও মৃত্যুর তথ্য শুধু সুপার অ্যাডমিন বদলাতে পারেন।</p>
+      {waiting && <p className="text-[11px] font-bold text-amber-600">⏳ আপনার আগের একটি অনুরোধ অনুমোদনের অপেক্ষায় আছে। নতুন পাঠালে সেটি বদলে যাবে।</p>}
       <div className="grid grid-cols-2 gap-2">
-        {field('phone', 'মোবাইল')}{field('profession', 'পেশা')}{field('address', 'ঠিকানা')}
+        <div><label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">প্রোফাইল ছবি</label><input type="file" accept="image/*" onChange={pick('avatar')} className="text-[10px] w-full" />{photos.avatar && <span className="text-[10px] text-emerald-500">✓ লোড হয়েছে</span>}</div>
+        <div><label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">কভার ছবি</label><input type="file" accept="image/*" onChange={pick('cover')} className="text-[10px] w-full" />{photos.cover && <span className="text-[10px] text-emerald-500">✓ লোড হয়েছে</span>}</div>
+        {field('profession', 'পেশা')}{field('address', 'ঠিকানা')}
         {field('pob', 'জন্মস্থান / জেলা')}{field('dob', 'জন্ম তারিখ', 'date')}{field('marriageDate', 'বিবাহের তারিখ', 'date')}
-        {field('requestedBy', 'আপনার নাম (অনুরোধকারী)')}
       </div>
       <EduFields cls={inputCls} />
       <textarea name="bio" rows="2" placeholder="জীবনকথা (নতুন)" className={inputCls} />
@@ -223,8 +245,42 @@ export function CorrectionForm({ member }) {
       <textarea name="contributions" rows="2" placeholder="অবদান" className={inputCls} />
       <textarea name="legacy" rows="2" placeholder="রেখে যাওয়া স্মৃতি" className={inputCls} />
       <div className="flex gap-2 sticky bottom-0 py-2 -mx-1 px-1 bg-white/95 dark:bg-[#163018]/95">
-        <button disabled={busy} className="flex-1 bg-emerald-600 disabled:opacity-60 text-white font-bold text-xs py-2.5 rounded-xl">{busy ? 'পাঠানো হচ্ছে...' : 'সংশোধনের অনুরোধ পাঠান'}</button>
+        <button disabled={busy} className="flex-1 bg-emerald-600 disabled:opacity-60 text-white font-bold text-xs py-2.5 rounded-xl">{busy ? 'অপেক্ষা করুন...' : 'অনুরোধ পাঠান'}</button>
         <button type="button" onClick={() => { setOpen(false); setMsg(''); }} className="px-4 text-xs font-bold rounded-xl bg-black/10 dark:bg-white/10">বাতিল</button>
+      </div>
+      {msg && <p className="text-xs font-bold break-words">{msg}</p>}
+    </form>
+  );
+}
+
+// ---------- "ভুল জানান": a private note to the super admin about somebody else's profile ----------
+export function ReportForm({ member }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [text, setText] = useState('');
+  if (!open) {
+    return <button type="button" onClick={() => setOpen(true)} className="mt-4 w-full text-[11px] font-bold px-3 py-2 rounded-xl border border-amber-600/40 text-amber-700 dark:text-amber-300">⚠️ ভুল জানান</button>;
+  }
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setMsg('');
+    try {
+      await rpc('submit_member_report', { p_target: member.id, p_text: text });
+      setText('');
+      setMsg('✅ জানানো হয়েছে। শুধু সুপার অ্যাডমিন এটি দেখবেন, তিনি যাচাই করে ঠিক করবেন।');
+    } catch (err) {
+      const m = String(err.message || '');
+      setMsg('❌ ' + (m.includes('daily limit') ? 'আজকের সীমা (৫টি) শেষ। কাল আবার চেষ্টা করুন।' : m.includes('empty') ? 'কী ভুল আছে তা একটু লিখুন।' : 'পাঠানো যায়নি, আবার চেষ্টা করুন।'));
+    } finally { setBusy(false); }
+  };
+  return (
+    <form onSubmit={submit} className="mt-4 p-3 rounded-xl border border-amber-600/30 space-y-2" onClick={e => e.stopPropagation()}>
+      <p className="text-[11px] text-gray-400">এই প্রোফাইলে কী ভুল আছে লিখুন। বার্তাটি শুধু সুপার অ্যাডমিনের কাছে যাবে। ওই সদস্য বা অন্য কেউ দেখবেন না, আর তথ্য নিজে নিজে বদলাবে না।</p>
+      <textarea value={text} onChange={e => setText(e.target.value)} maxLength={500} rows="3" required placeholder="যেমন: নামের বানান ভুল আছে, সঠিক নাম ..." className={inputCls} />
+      <div className="flex gap-2">
+        <button disabled={busy} className="flex-1 bg-amber-600 disabled:opacity-60 text-white font-bold text-xs py-2.5 rounded-xl">{busy ? 'পাঠানো হচ্ছে...' : 'জানান'}</button>
+        <button type="button" onClick={() => { setOpen(false); setMsg(''); }} className="px-4 text-xs font-bold rounded-xl bg-black/10 dark:bg-white/10">বন্ধ</button>
       </div>
       {msg && <p className="text-xs font-bold break-words">{msg}</p>}
     </form>
