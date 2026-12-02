@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { rpc, selectRows, uploadOwnPhoto } from '@/lib/supabase';
 import { compressImage } from '@/lib/images';
 import { knownDob, knownPob, knownBio } from '@/lib/placeholders';
@@ -17,6 +17,12 @@ const eduOf = (m) => {
   try { const v = typeof m.educationJson === 'string' ? JSON.parse(m.educationJson || '[]') : m.educationJson; return Array.isArray(v) ? v : []; } catch { return []; }
 };
 
+const toBn = (n) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+const bnDate = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? `${toBn(Number(m[3]))} ${MONTHS[Number(m[2]) - 1]} ${toBn(m[1])}` : (v || ''); };
+const ROLES = { Father: 'পিতা', Mother: 'মাতা', Child: 'সন্তান', Son: 'পুত্র', Daughter: 'কন্যা', Spouse: 'সঙ্গী', Husband: 'স্বামী', Wife: 'স্ত্রী', Grandfather: 'দাদা/নানা', Grandmother: 'দাদি/নানি', Sibling: 'ভাই/বোন', Brother: 'ভাই', Sister: 'বোন' };
+const roleBn = (r) => ROLES[r] || r;
+
 // A Facebook-style page for the signed-in member's own profile. Every change is a request the super admin approves.
 export function MyProfile({ member, account, members, inputCls, notify, onClose, onSaved, onLogout }) {
   const [edit, setEdit] = useState(false);
@@ -27,6 +33,8 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
   const [phone, setPhone] = useState(account.phone || '');
   const [isPublic, setIsPublic] = useState(!!account.phone_public);
   const [phoneMsg, setPhoneMsg] = useState(null);
+  const avatarInput = useRef(null);
+  const coverInput = useRef(null);
 
   useEffect(() => {
     selectRows('pending_members', 'select=id&data->>kind=eq.correction').then(r => setWaiting(r.length > 0)).catch(() => {});
@@ -39,16 +47,16 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
   const cover = photos.cover || member?.cover;
 
   const pick = (key) => async (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = '';
+    const input = e.target;
+    const file = input.files && input.files[0];
     if (!file) return;
     setBusy(true); setMsg('ছবি আপলোড হচ্ছে...'); setEdit(true);
     try {
       const url = await uploadOwnPhoto(await compressImage(file));
       setPhotos(p => ({ ...p, [key]: url }));
       setMsg('✅ ছবি লোড হয়েছে। নিচে "অনুরোধ পাঠান" চাপুন।');
-    } catch { setMsg('❌ ছবি আপলোড করা যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।'); }
-    finally { setBusy(false); }
+    } catch { { setMsg('❌ ছবি আপলোড করা যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।'); notify?.('ছবি আপলোড করা যায়নি।', 'error'); } }
+    finally { setBusy(false); input.value = ''; }
   };
 
   const submit = async (e) => {
@@ -86,18 +94,18 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
     finally { setBusy(false); }
   };
 
-  const row = (label, value) => (
-    <div className="p-2.5 rounded-xl bg-black/5 dark:bg-white/5">
-      <p className="text-[10px] text-gray-400 font-bold uppercase">{label}</p>
-      <p className="text-xs font-bold break-words">{value || '—'}</p>
-    </div>
-  );
   const camera = (key, cls) => (
-    <label className={`absolute cursor-pointer bg-black/60 hover:bg-black/80 text-white rounded-full px-2.5 py-1.5 text-[11px] font-bold ${cls}`} title={key === 'avatar' ? 'প্রোফাইল ছবি বদলান' : 'কভার ছবি বদলান'}>
+    <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); (key === 'avatar' ? avatarInput : coverInput).current?.click(); }}
+      className={`absolute z-10 bg-black/60 hover:bg-black/80 disabled:opacity-60 text-white rounded-full px-3 py-2 text-xs font-bold ${cls}`} aria-label={key === 'avatar' ? 'প্রোফাইল ছবি বদলান' : 'কভার ছবি বদলান'}>
       📷{key === 'cover' ? ' কভার' : ''}
-      <input type="file" accept="image/*" className="hidden" onChange={pick(key)} disabled={busy} />
-    </label>
+    </button>
   );
+  const info = (icon, label, value) => (value ? (
+    <div className="flex gap-3 items-start py-2.5 border-b border-black/5 dark:border-white/10 last:border-0">
+      <span className="text-base leading-6">{icon}</span>
+      <div className="min-w-0"><p className="text-[10px] text-gray-400 font-bold">{label}</p><p className="text-[13px] font-semibold break-words leading-relaxed">{value}</p></div>
+    </div>
+  ) : null);
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/60 flex overflow-y-auto sm:p-4" onClick={onClose}>
@@ -105,6 +113,8 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
         <div className="relative h-36 sm:h-44 bg-[#1E3F20] bg-cover bg-center" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
           <button onClick={onClose} aria-label="বন্ধ করুন" className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/60 text-white text-xs font-bold">✕ বন্ধ</button>
           {member && camera('cover', 'bottom-3 right-3')}
+          <input ref={coverInput} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={pick('cover')} />
+          <input ref={avatarInput} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={pick('avatar')} />
         </div>
         <div className="px-5 pb-6 -mt-12 relative space-y-4">
           <div className="relative w-24 h-24">
@@ -115,7 +125,7 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
           </div>
           <div>
             <h2 className="text-xl font-extrabold">{name || 'আমার প্রোফাইল'}</h2>
-            {member?.role && <span className="inline-block bg-[#D4AF37]/20 text-[#8a6d1d] dark:text-[#D4AF37] font-bold text-[10px] px-3 py-1 rounded-full mt-1">{member.role}</span>}
+            {member?.role && <span className="inline-block bg-[#D4AF37]/20 text-[#8a6d1d] dark:text-[#D4AF37] font-bold text-[10px] px-3 py-1 rounded-full mt-1">{roleBn(member.role)}</span>}
             <p className="text-[11px] text-gray-500 mt-1 break-all">{account.email}</p>
           </div>
 
@@ -127,25 +137,28 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
           {member && !edit && (
             <div className="space-y-3">
               <button type="button" onClick={() => { setEdit(true); setMsg(''); }} className="w-full text-xs font-bold px-3 py-2.5 rounded-xl bg-emerald-700 text-white">✏️ প্রোফাইল এডিট</button>
-              {knownBio(member) && <p className="text-xs italic leading-relaxed text-gray-600 dark:text-gray-300">{knownBio(member)}</p>}
-              <div className="grid grid-cols-2 gap-2">
-                {row('জন্ম', startValue(member, 'dob'))}
-                {row('জন্মস্থান', startValue(member, 'pob'))}
-                {row('পেশা', member.profession)}
-                {row('ঠিকানা', member.address)}
-                {row('শিক্ষা', eduText(eduOf(member)) || member.education)}
-                {row('বিবাহের তারিখ', member.marriageDate)}
+              {knownBio(member) && <p className="text-[13px] italic leading-relaxed text-gray-600 dark:text-gray-300 p-3 rounded-xl bg-[#D4AF37]/10">“{knownBio(member)}”</p>}
+              <div className="rounded-2xl border border-black/10 dark:border-white/10 px-4">
+                {info('🎂', 'জন্ম', bnDate(startValue(member, 'dob')))}
+                {info('📍', 'জন্মস্থান', startValue(member, 'pob'))}
+                {info('💼', 'পেশা', member.profession)}
+                {info('🎓', 'শিক্ষা', eduText(eduOf(member)) || member.education)}
+                {info('🏠', 'ঠিকানা', member.address)}
+                {info('📞', 'ফোন', account.phone ? toBn(account.phone) + (account.phone_public ? ' (পাবলিক)' : ' (প্রাইভেট)') : '')}
+                {info('💒', 'বিবাহের তারিখ', bnDate(member.marriageDate))}
               </div>
-              <div className="p-3 rounded-xl border text-[11px] space-y-1">
-                <p>👪 <strong>পিতা:</strong> {nameOf(member.fatherId)}</p>
-                <p>👩 <strong>মাতা:</strong> {nameOf(member.motherId)}</p>
-                <p>💍 <strong>সঙ্গী:</strong> {nameOf(member.spouseId)}</p>
-                <p>👶 <strong>সন্তান:</strong> {kids.length ? kids.map(k => k.name).join(', ') : '—'}</p>
-                <p className="text-[10px] text-gray-400">সম্পর্কের তথ্য শুধু সুপার অ্যাডমিন বদলাতে পারেন।</p>
-              </div>
+              {(member.fatherId || member.motherId || member.spouseId || kids.length > 0) && (
+                <div className="rounded-2xl border border-black/10 dark:border-white/10 px-4">
+                  {info('👨', 'পিতা', member.fatherId && nameOf(member.fatherId))}
+                  {info('👩', 'মাতা', member.motherId && nameOf(member.motherId))}
+                  {info('💍', 'সঙ্গী', member.spouseId && nameOf(member.spouseId))}
+                  {info('👶', 'সন্তান', kids.length ? kids.map(k => k.name).join(', ') : '')}
+                </div>
+              )}
               {LONG.slice(1).filter(([k]) => member[k]).map(([k, l]) => (
-                <div key={k}><p className="text-[10px] text-gray-400 font-bold uppercase">{l}</p><p className="text-xs leading-relaxed whitespace-pre-line">{member[k]}</p></div>
+                <div key={k} className="rounded-2xl border border-black/10 dark:border-white/10 p-4"><p className="text-[10px] text-gray-400 font-bold mb-1">{l}</p><p className="text-[13px] leading-relaxed whitespace-pre-line">{member[k]}</p></div>
               ))}
+              <p className="text-[10px] text-gray-400 text-center">বাবা-মা, সঙ্গী ও সন্তানের সম্পর্ক শুধু সুপার অ্যাডমিন বদলাতে পারেন।</p>
             </div>
           )}
 
