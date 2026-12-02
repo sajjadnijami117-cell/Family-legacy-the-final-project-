@@ -294,7 +294,10 @@ export async function notifyTest() {
 
 // An account holder uploads a photo into their own folder (u_<their id>/). It only goes live once the super admin approves the change.
 export async function uploadOwnPhoto(blob) {
-  const uid = memorySession?.user?.id;
+  let uid = memorySession?.user?.id;
+  if (!uid) {
+    try { uid = JSON.parse(atob(memorySession.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch { /* handled below */ }
+  }
   if (!uid) throw new Error('not signed in');
   const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
   const name = `u_${uid}/${crypto.randomUUID()}.${ext}`;
