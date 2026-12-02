@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useContext } from 'react';
 import {
   FAMILY_EMAIL, getSession, signIn, signOut, mfaFactors, selectRows, upsertRow, insertRow, deleteRow, rpc, uploadPhoto,
 } from './lib/supabase';
-import { StatsPanel, ContactButtons, CorrectionForm, ReportForm, Announcements, MemorialPage } from './components/Extras2';
+import { StatsPanel, ContactButtons, Announcements, MemorialPage } from './components/Extras2';
 import { makeGender } from './lib/relations';
 import { NewsletterPage } from './components/Extras4';
 import { EidStrip } from './components/Extras5';
@@ -13,7 +13,8 @@ import { EmailSettings } from './components/EmailSettings';
 import { compressImage } from './lib/images';
 import { PollsPage, PollsAdmin } from './components/Polls';
 import { BackupExtras } from './components/Backup';
-import { FamilyLogin, AccountLogin, SignupFlow, ForgotFlow, MyAccountModal, AccountsAdmin } from './components/Accounts';
+import { FamilyLogin, AccountLogin, SignupFlow, ForgotFlow, AccountsAdmin } from './components/Accounts';
+import { MyProfile } from './components/MyProfile';
 import { CapsulePage, CapsuleBanner, PerspectiveContext, PerspectiveBar, usePerspective } from './components/Extras3';
 import { UpcomingPanel, RelationTool, MemberMultiSelect, TaggedMembers, MemberLinks, RequestForm, BackupPanel, FamilyCodeForm, InstallButton } from './components/Extras';
 import {
@@ -361,6 +362,7 @@ export default function App() {
 
   // Derived state
   const isAdmin = adminSession !== null;
+  useEffect(() => { if (selectedMember && myAccount && !isAdmin && myAccount.member_id === selectedMember.id) { setSelectedMember(null); setShowMyAccount(true); } }, [selectedMember, myAccount, isAdmin]);
   const isSuperAdmin = adminSession?.role === 'super';
   const isAssistantAdmin = adminSession?.role === 'assistant';
   const canManageAll = isSuperAdmin;
@@ -2015,7 +2017,7 @@ export default function App() {
               <p className="font-bold leading-tight max-w-[100px] truncate">{currentUser?.name}</p>
               <p className="text-[#D4AF37] font-semibold">{familyLabel}</p>
             </div>
-            {myAccount && <button onClick={() => setShowMyAccount(true)} className="p-1 rounded-lg hover:bg-white/10 text-[#D4AF37]" title="আমার অ্যাকাউন্ট" aria-label="আমার অ্যাকাউন্ট"><Settings className="w-3.5 h-3.5" /></button>}
+            {myAccount && <button onClick={() => setShowMyAccount(true)} className="p-1 rounded-lg hover:bg-white/10 text-[#D4AF37]" title="আমার প্রোফাইল" aria-label="আমার প্রোফাইল"><Settings className="w-3.5 h-3.5" /></button>}
             <button onClick={handleSignOut} className="p-1 rounded-lg hover:bg-red-500/10 text-red-400" title="লগআউট">
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -2045,7 +2047,7 @@ export default function App() {
             ))}
             <div className="pt-4 border-t border-white/10">
               <p className="text-xs font-bold px-4 py-2 text-[#D4AF37]">{currentUser?.name}</p>
-              {myAccount && <button onClick={() => { setShowMyAccount(true); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">👤 আমার অ্যাকাউন্ট</button>}
+              {myAccount && <button onClick={() => { setShowMyAccount(true); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">👤 আমার প্রোফাইল</button>}
               <button onClick={() => { setThemeMode(isDark ? 'light' : 'dark'); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} থিম পরিবর্তন
               </button>
@@ -2316,7 +2318,7 @@ export default function App() {
 
       {/* ===== MEMBER VIEW MODAL ===== */}
       {showMyAccount && myAccount && (
-        <MyAccountModal account={myAccount} name={currentUser?.name} inputCls={theme.input}
+        <MyProfile account={myAccount} member={members.find(m => m.id === myAccount.member_id)} members={members} inputCls={theme.input} notify={triggerAlert}
           onClose={() => setShowMyAccount(false)}
           onSaved={(a) => { setMyAccount(a); setPublicPhones(p => { const n = { ...p }; if (a.phone_public) n[a.member_id] = a.phone; else delete n[a.member_id]; return n; }); }}
           onLogout={() => { setShowMyAccount(false); handleSignOut(); }} />
@@ -2358,11 +2360,6 @@ export default function App() {
               </div>
               <MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />
               {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id]} />}
-              {!isAdmin && myAccount && members.some(m => m.id === selectedMember.id) && (
-                myAccount.member_id === selectedMember.id
-                  ? <CorrectionForm member={selectedMember} notify={triggerAlert} />
-                  : <ReportForm member={selectedMember} />
-              )}
             </div>
           </div>
         </div>
