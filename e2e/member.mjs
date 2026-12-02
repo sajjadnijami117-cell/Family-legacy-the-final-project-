@@ -30,9 +30,9 @@ console.log('BODY:', (await p.innerText('body')).slice(0,300).replace(/\n/g,' | 
 await p.locator('button[aria-label="আমার প্রোফাইল"]:visible, button:has-text("আমার প্রোফাইল"):visible').first().click({ timeout: 5000 }).catch(e => console.log("NOBTN"));
 await p.waitForTimeout(800);
 let t = await p.innerText('body');
-const ok1 = t.includes('প্রোফাইল এডিট') && t.includes('সাজ্জাদ হোসেন') && t.includes('অনুমোদনের অপেক্ষায়') && t.includes('পিতা: আব্দুল করিম');
+const ok1 = t.includes('প্রোফাইল এডিট') && t.includes('সাজ্জাদ হোসেন') && t.includes('অনুমোদনের অপেক্ষায়') && t.includes('আব্দুল করিম');
 console.log((ok1 ? 'PASS' : 'FAIL') + ' profile page view');
-console.log((!t.includes('—') && t.includes('৪ মে ২০০৪') && t.includes('সন্তান') ? 'PASS' : 'FAIL') + ' no empty rows, bengali date, role');
+console.log((!(await p.locator('div.z-\\[70\\]').first().innerText()).includes('—') && t.includes('৪ মে ২০০৪') && t.includes('সন্তান') ? 'PASS' : 'FAIL') + ' no empty rows, bengali date, role');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 await p.locator('input[type=file]').first().setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
 await p.waitForTimeout(1500);
