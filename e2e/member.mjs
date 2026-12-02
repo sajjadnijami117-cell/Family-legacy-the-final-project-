@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 420, height: 900 } });
+const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
 const errs = [];
 p.on('pageerror', e => errs.push('[pageerror] ' + e.message));
 p.on('console', m => { if (m.type() === 'error') errs.push('[console] ' + m.text()); });
