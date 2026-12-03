@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { rpc, selectRows, uploadOwnPhoto } from '@/lib/supabase';
+import { rpc, selectRows, uploadOwnPhoto, uploadFamilyPhoto } from '@/lib/supabase';
 import { compressImage } from '@/lib/images';
 import { knownDob, knownPob, knownBio } from '@/lib/placeholders';
 import { EduFields, cleanEdu, eduText } from './Extras6';
@@ -24,19 +24,20 @@ const ROLES = { Father: 'পিতা', Mother: 'মাতা', Child: 'সন�
 const roleBn = (r) => ROLES[r] || r;
 
 // A Facebook-style page for the signed-in member's own profile. Every change is a request the super admin approves.
-export function MyProfile({ member, account, members, inputCls, notify, onClose, onSaved, onLogout }) {
+export function MyProfile({ member, account = null, family = false, members, inputCls, notify, onClose, onSaved, onLogout }) {
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [photos, setPhotos] = useState({ avatar: '', cover: '' });
   const [waiting, setWaiting] = useState(false);
-  const [phone, setPhone] = useState(account.phone || '');
-  const [isPublic, setIsPublic] = useState(!!account.phone_public);
+  const [phone, setPhone] = useState(account?.phone || '');
+  const [isPublic, setIsPublic] = useState(!!account?.phone_public);
   const [phoneMsg, setPhoneMsg] = useState(null);
   const avatarInput = useRef(null);
   const coverInput = useRef(null);
 
   useEffect(() => {
+    if (family) return;
     selectRows('pending_members', 'select=id&data->>kind=eq.correction').then(r => setWaiting(r.length > 0)).catch(() => {});
   }, []);
 
@@ -52,7 +53,7 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
     if (!file) return;
     setBusy(true); setMsg('ছবি আপলোড হচ্ছে...'); setEdit(true);
     try {
-      const url = await uploadOwnPhoto(await compressImage(file));
+      const url = await (family ? uploadFamilyPhoto : uploadOwnPhoto)(await compressImage(file));
       setPhotos(p => ({ ...p, [key]: url }));
       setMsg('✅ ছবি লোড হয়েছে। নিচে "অনুরোধ পাঠান" চাপুন।');
     } catch { { setMsg('❌ ছবি আপলোড করা যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।'); notify?.('ছবি আপলোড করা যায়নি।', 'error'); } }
@@ -68,19 +69,20 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
       p[k] = v !== String(startValue(member, k)).trim() ? v : '';
     }
     p.education = '';
+    if (family) { p.phone = String(f.get('famPhone') || '').trim(); p.phonePublic = f.get('famPhonePublic') === 'public'; }
     try {
       const l = cleanEdu(JSON.parse(f.get('eduJson') || '[]'));
       if (JSON.stringify(l) !== JSON.stringify(cleanEdu(eduOf(member))) && l.length) p.educationJson = JSON.stringify(l);
     } catch { /* unchanged */ }
     setBusy(true); setMsg('');
     try {
-      await rpc('submit_correction_request', { p });
+      await rpc(family ? 'submit_family_edit' : 'submit_correction_request', { p });
       setPhotos({ avatar: '', cover: '' }); setWaiting(true); setEdit(false);
       setMsg('✅ অনুরোধ পাঠানো হয়েছে। সুপার অ্যাডমিন অনুমোদন দিলে তথ্য বদলাবে।');
       notify?.('অনুরোধ পাঠানো হয়েছে।', 'success');
     } catch (err) {
       const m = String(err.message || '');
-      setMsg('❌ ' + (m.includes('nothing to change') ? 'কোনো তথ্য বদলানো হয়নি।' : m.includes('only your own') ? 'শুধু নিজের প্রোফাইল বদলানো যায়।' : 'পাঠানো যায়নি, আবার চেষ্টা করুন।'));
+      setMsg('❌ ' + (m.includes('nothing to change') ? 'কোনো তথ্য বদলানো হয়নি।' : m.includes('only your own') ? 'শুধু নিজের প্রোফাইল বদলানো যায়।' : m.includes('bad phone') ? 'ফোন নম্বর সঠিক নয়।' : 'পাঠানো যায়নি, আবার চেষ্টা করুন।'));
     } finally { setBusy(false); }
   };
 
@@ -126,7 +128,7 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
           <div>
             <h2 className="text-xl font-extrabold">{name || 'আমার প্রোফাইল'}</h2>
             {member?.role && <span className="inline-block bg-[#D4AF37]/20 text-[#8a6d1d] dark:text-[#D4AF37] font-bold text-[10px] px-3 py-1 rounded-full mt-1">{roleBn(member.role)}</span>}
-            <p className="text-[11px] text-gray-500 mt-1 break-all">{account.email}</p>
+            <p className="text-[11px] text-gray-500 mt-1 break-all">{account?.email || ''}</p>
           </div>
 
           {waiting && <p className="text-[11px] font-bold text-amber-600 p-2.5 rounded-xl bg-amber-500/10">⏳ আপনার একটি অনুরোধ অনুমোদনের অপেক্ষায় আছে। নতুন পাঠালে সেটি বদলে যাবে।</p>}
@@ -144,7 +146,7 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
                 {info('💼', 'পেশা', member.profession)}
                 {info('🎓', 'শিক্ষা', eduText(eduOf(member)) || member.education)}
                 {info('🏠', 'ঠিকানা', member.address)}
-                {info('📞', 'ফোন', account.phone ? toBn(account.phone) + (account.phone_public ? ' (পাবলিক)' : ' (প্রাইভেট)') : '')}
+                {info('📞', 'ফোন', account?.phone ? toBn(account.phone) + (account.phone_public ? ' (পাবলিক)' : ' (প্রাইভেট)') : '')}
                 {info('💒', 'বিবাহের তারিখ', bnDate(member.marriageDate))}
               </div>
               {(member.fatherId || member.motherId || member.spouseId || kids.length > 0) && (
@@ -171,6 +173,19 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
                     <input name={k} type={t} defaultValue={startValue(member, k)} className={inputCls} /></div>
                 ))}
               </div>
+              {family && (
+                <div>
+                  <label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">ফোন নম্বর (অনুমোদনের পর চালু হবে)</label>
+                  <div className="flex gap-2">
+                    <input name="famPhone" type="tel" placeholder="নতুন নম্বর দিলে লিখুন" className={`flex-1 ${inputCls}`} />
+                    <select name="famPhonePublic" defaultValue="private" aria-label="ফোন নম্বর দেখানোর ধরন" className={inputCls + ' !w-auto'}>
+                      <option value="private">🔒 প্রাইভেট</option>
+                      <option value="public">🌐 পাবলিক</option>
+                    </select>
+                  </div>
+                  <p className="text-[10px] text-gray-400 mt-1">প্রাইভেট হলে শুধু সুপার অ্যাডমিন দেখবেন। পাবলিক হলে সব সদস্য দেখবেন।</p>
+                </div>
+              )}
               <EduFields cls={inputCls} initial={eduOf(member)} />
               {LONG.map(([k, l]) => (
                 <div key={k}><label className="block text-[10px] text-gray-400 font-bold uppercase mb-1">{l}</label>
@@ -183,6 +198,7 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
             </form>
           )}
 
+          {!family && account && (
           <div className="pt-3 border-t border-black/10 dark:border-white/10 space-y-2">
             <label className="block text-[10px] text-gray-400 font-bold uppercase">ফোন নম্বর (এটি সঙ্গে সঙ্গে সংরক্ষণ হয়)</label>
             <div className="flex gap-2 items-center">
@@ -196,6 +212,7 @@ export function MyProfile({ member, account, members, inputCls, notify, onClose,
             {phoneMsg && <p className={`text-xs font-bold ${phoneMsg.ok ? 'text-emerald-600' : 'text-red-500'}`}>{phoneMsg.text}</p>}
             <button type="button" onClick={savePhone} disabled={busy} className="w-full bg-[#1E3F20] text-[#D4AF37] font-bold text-xs py-2.5 rounded-xl disabled:opacity-60">ফোন সংরক্ষণ করুন</button>
           </div>
+          )}
           <button type="button" onClick={onLogout} className="w-full text-red-500 font-bold p-2 text-xs">লগআউট</button>
         </div>
       </div>

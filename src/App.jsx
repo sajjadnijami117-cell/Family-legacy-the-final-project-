@@ -333,6 +333,7 @@ export default function App() {
   const [myAccount, setMyAccount] = useState(null);
   const [showMyAccount, setShowMyAccount] = useState(false);
   const [publicPhones, setPublicPhones] = useState({});
+  const [adminPhones, setAdminPhones] = useState({});
   const [accountRows, setAccountRows] = useState([]);
   const [viewPhoto, setViewPhoto] = useState(null);
 
@@ -362,7 +363,9 @@ export default function App() {
 
   // Derived state
   const isAdmin = adminSession !== null;
-  useEffect(() => { if (selectedMember && myAccount && !isAdmin && myAccount.member_id === selectedMember.id) { setSelectedMember(null); setShowMyAccount(true); } }, [selectedMember, myAccount, isAdmin]);
+  const familyProfileId = !isAdmin && !myAccount && isAuthenticated && currentUser?.role === 'Member' ? currentUser.id : null;
+  const myProfileId = myAccount?.member_id || familyProfileId;
+  useEffect(() => { if (selectedMember && myProfileId && !isAdmin && myProfileId === selectedMember.id) { setSelectedMember(null); setShowMyAccount(true); } }, [selectedMember, myProfileId, isAdmin]);
   const isSuperAdmin = adminSession?.role === 'super';
   const isAssistantAdmin = adminSession?.role === 'assistant';
   const canManageAll = isSuperAdmin;
@@ -509,6 +512,10 @@ export default function App() {
   useEffect(() => {
     if (adminSession?.role !== 'super') return;
     selectRows('member_emails', 'select=id,email,subscribed').then(rows => setEmails(Object.fromEntries(rows.map(r => [r.id, r])))).catch(() => {});
+  }, [adminSession]);
+  useEffect(() => {
+    if (adminSession?.role !== 'super') return;
+    selectRows('member_phones', 'select=member_id,phone').then(rows => setAdminPhones(Object.fromEntries(rows.map(r => [r.member_id, r.phone])))).catch(() => {});
   }, [adminSession]);
   useEffect(() => {
     if (!dataLoaded) return;
@@ -733,7 +740,12 @@ export default function App() {
       return;
     }
     if (pending.kind === 'correction') {
-      const { educationJson, ...chg } = pending.changes || {};
+      const { educationJson, phone: newPhone, phonePublic, ...chg } = pending.changes || {};
+      if (newPhone) {
+        upsertRow('member_phones', { member_id: pending.targetId, phone: newPhone, is_public: !!phonePublic, updated_at: new Date().toISOString() }).catch(() => triggerAlert('ফোন নম্বর সংরক্ষণ করা যায়নি।', 'error'));
+        setAdminPhones(p => ({ ...p, [pending.targetId]: newPhone }));
+        setPublicPhones(p => { const n = { ...p }; if (phonePublic) n[pending.targetId] = newPhone; else delete n[pending.targetId]; return n; });
+      }
       if (educationJson) {
         try { const l = cleanEdu(JSON.parse(educationJson)); chg.educationList = l; chg.education = eduText(l); } catch { /* ignore */ }
       }
@@ -994,9 +1006,7 @@ export default function App() {
               <button onClick={() => setAuthMode('member')} className={`flex-1 pb-3 text-xs md:text-sm font-bold transition-all ${authMode === 'member' ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]' : 'text-gray-400'}`}>
                 <Users className="w-4 h-4 inline mr-1" /> পারিবারিক কোড
               </button>
-              <button onClick={() => { setAuthMode('account'); setAccView('login'); }} className={`flex-1 pb-3 text-xs md:text-sm font-bold transition-all ${authMode === 'account' ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]' : 'text-gray-400'}`}>
-                <Mail className="w-4 h-4 inline mr-1" /> আমার অ্যাকাউন্ট
-              </button>
+              {/* "আমার অ্যাকাউন্ট" লগইন আপাতত লুকানো (তথ্য সংগ্রহের সময়) */}
               <button onClick={() => setAuthMode('admin')} className={`flex-1 pb-3 text-xs md:text-sm font-bold transition-all ${authMode === 'admin' ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]' : 'text-gray-400'}`}>
                 <Shield className="w-4 h-4 inline mr-1" /> অ্যাডমিন লগইন
               </button>
@@ -1709,7 +1719,7 @@ export default function App() {
                     <InfoRow icon={<MapPin className="w-3.5 h-3.5 text-emerald-500" />} label="স্থান" value={knownPob(selectedMember) || '—'} />
                     <InfoRow icon={<Briefcase className="w-3.5 h-3.5 text-emerald-500" />} label="পেশা" value={selectedMember.profession || '-'} />
                     <InfoRow icon={<GraduationCap className="w-3.5 h-3.5 text-emerald-500" />} label="শিক্ষা" value={selectedMember.education || '-'} />
-                    <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={publicPhones[selectedMember.id] || selectedMember.phone || 'গোপন'} />
+                    <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={publicPhones[selectedMember.id] || adminPhones[selectedMember.id] || selectedMember.phone || 'গোপন'} />
                     <InfoRow icon={<Map className="w-3.5 h-3.5 text-emerald-500" />} label="ঠিকানা" value={selectedMember.address || '-'} />
                   </div>
                 )}
@@ -1720,7 +1730,7 @@ export default function App() {
                   {selectedMember.marriageDate && <p>💒 <strong>বিবাহ:</strong> {formatDate(selectedMember.marriageDate)}</p>}
                 </div>
                 <MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />
-                {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id] || selectedMember.phone} />}
+                {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id] || adminPhones[selectedMember.id] || selectedMember.phone} />}
               </div>
             </div>
           </div>
@@ -2017,7 +2027,7 @@ export default function App() {
               <p className="font-bold leading-tight max-w-[100px] truncate">{currentUser?.name}</p>
               <p className="text-[#D4AF37] font-semibold">{familyLabel}</p>
             </div>
-            {myAccount && <button onClick={() => setShowMyAccount(true)} className="p-1 rounded-lg hover:bg-white/10 text-[#D4AF37]" title="আমার প্রোফাইল" aria-label="আমার প্রোফাইল"><Settings className="w-3.5 h-3.5" /></button>}
+            {myProfileId && <button onClick={() => setShowMyAccount(true)} className="p-1 rounded-lg hover:bg-white/10 text-[#D4AF37]" title="আমার প্রোফাইল" aria-label="আমার প্রোফাইল"><Settings className="w-3.5 h-3.5" /></button>}
             <button onClick={handleSignOut} className="p-1 rounded-lg hover:bg-red-500/10 text-red-400" title="লগআউট">
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -2047,7 +2057,7 @@ export default function App() {
             ))}
             <div className="pt-4 border-t border-white/10">
               <p className="text-xs font-bold px-4 py-2 text-[#D4AF37]">{currentUser?.name}</p>
-              {myAccount && <button onClick={() => { setShowMyAccount(true); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">👤 আমার প্রোফাইল</button>}
+              {myProfileId && <button onClick={() => { setShowMyAccount(true); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">👤 আমার প্রোফাইল</button>}
               <button onClick={() => { setThemeMode(isDark ? 'light' : 'dark'); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} থিম পরিবর্তন
               </button>
@@ -2317,10 +2327,10 @@ export default function App() {
       )}
 
       {/* ===== MEMBER VIEW MODAL ===== */}
-      {showMyAccount && myAccount && (
-        <MyProfile account={myAccount} member={members.find(m => m.id === myAccount.member_id)} members={members} inputCls={theme.input} notify={triggerAlert}
+      {showMyAccount && myProfileId && (
+        <MyProfile account={myAccount} family={!myAccount} member={members.find(m => m.id === myProfileId)} members={members} inputCls={theme.input} notify={triggerAlert}
           onClose={() => setShowMyAccount(false)}
-          onSaved={(a) => { setMyAccount(a); setPublicPhones(p => { const n = { ...p }; if (a.phone_public) n[a.member_id] = a.phone; else delete n[a.member_id]; return n; }); }}
+          onSaved={(a) => { if (!a) return; setMyAccount(a); setPublicPhones(p => { const n = { ...p }; if (a.phone_public) n[a.member_id] = a.phone; else delete n[a.member_id]; return n; }); }}
           onLogout={() => { setShowMyAccount(false); handleSignOut(); }} />
       )}
 
