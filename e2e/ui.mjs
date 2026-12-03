@@ -81,55 +81,13 @@ await p.goto('http://localhost:4173/?tab=polls', { waitUntil: 'networkidle' });
 await p.waitForSelector('text=পারিবারিক ভোট', { timeout: 15000 });
 ok('vote page shows sign-in hint for family-code visitors', await p.locator('text=ভোট দিতে নিজের অ্যাকাউন্টে ঢুকতে হবে').count() === 1);
 
-// ---- personal accounts: login, sign-up wizard, forgot password ----
+// ---- the personal-account tab is hidden for now; family code and admin remain ----
 {
   const q = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   q.on('pageerror', e => logs.push('[pageerror2] ' + e.message));
   await q.goto('http://localhost:4173/', { waitUntil: 'networkidle' });
   ok('login has family-code tab still', await q.locator('input[name=familyCode]').count() === 1);
-  await q.click('text=আমার অ্যাকাউন্ট');
-  ok('account login form shown', await q.locator('input[name=acEmail]').count() === 1);
-  await q.fill('input[name=acEmail]', 'nobody@example.com'); await q.fill('input[name=acPassword]', 'Wrong12345');
-  await q.click('button[type=submit]');
-  await q.waitForSelector('text=সঠিক নয়', { timeout: 15000 });
-  ok('wrong credentials message', true);
-  // forgot password
-  await q.click('text=পাসওয়ার্ড ভুলে গেছেন?');
-  await q.fill('input[type=email]', 'nobody@example.com');
-  await q.click('button[type=submit]');
-  await q.waitForSelector('text=৬ সংখ্যার কোড', { timeout: 15000 });
-  ok('forgot flow reaches code step without revealing account', true);
-  await q.click('text=লগইনে ফিরুন');
-  // sign-up wizard
-  await q.click('text=নতুন অ্যাকাউন্ট খুলুন');
-  await q.fill('input[name=familyCode]', 'wrongcode'); await q.click('button[type=submit]');
-  await q.waitForSelector('text=কোড সঠিক নয়', { timeout: 15000 });
-  ok('wrong family code stops sign-up', true);
-  await q.fill('input[name=familyCode]', '24pcre6f'); await q.click('button[type=submit]');
-  await q.waitForSelector('input[aria-label="নাম খুঁজুন"]', { timeout: 20000 });
-  await q.fill('input[aria-label="নাম খুঁজুন"]', 'আ'); await q.waitForTimeout(300);
-  const cand = q.locator('button:not([disabled])', { has: q.locator('b') });
-  const cn = await cand.count();
-  ok('sign-up search lists members', cn > 0);
-  await cand.first().click();
-  await q.waitForSelector('text=ফোন নম্বর (বাধ্যতামূলক)', { timeout: 8000 });
-  const fi = q.locator('input');
-  await q.fill('input[type=email]', 'ui-check@example.com');
-  await q.fill('input[type=tel]', '01711111111');
-  const pw = q.locator('input[type=password]');
-  await pw.nth(0).fill('weakpass'); await pw.nth(1).fill('weakpass');
-  await q.click('button[type=submit]');
-  await q.waitForSelector('text=পাসওয়ার্ডে কমপক্ষে', { timeout: 5000 });
-  ok('weak password rejected in browser', true);
-  await pw.nth(0).fill('Strong1234'); await pw.nth(1).fill('Different12');
-  await q.click('button[type=submit]');
-  await q.waitForSelector('text=মিলছে না', { timeout: 5000 });
-  ok('password mismatch rejected', true);
-  await q.click('text=বদলান');
-  await q.click('text=আমি তালিকায় নেই');
-  ok('not-in-list path asks for name and relation', await q.locator('text=পরিবারের সঙ্গে সম্পর্ক').count() === 1);
-  // the admin tab is untouched
-  await q.click('text=লগইনে ফিরুন');
+  ok('account tab hidden', await q.locator('text=আমার অ্যাকাউন্ট').count() === 0);
   await q.click('text=অ্যাডমিন লগইন');
   ok('admin login still there', await q.locator('input[name=adminEmail]').count() === 1);
 }
