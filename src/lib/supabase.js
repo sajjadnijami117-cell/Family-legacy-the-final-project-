@@ -292,6 +292,18 @@ export async function notifyTest() {
   return res.json();
 }
 
+// A family-code visitor uploads a photo into the shared family/ folder; it only goes live when the super admin approves.
+export async function uploadFamilyPhoto(blob) {
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+  const name = `family/${crypto.randomUUID()}.${ext}`;
+  await request(`/storage/v1/object/photos/${name}`, {
+    method: 'POST',
+    headers: { 'Content-Type': blob.type, 'x-upsert': 'false' },
+    body: blob,
+  });
+  return `${SUPABASE_URL}/storage/v1/object/public/photos/${name}`;
+}
+
 // An account holder uploads a photo into their own folder (u_<their id>/). It only goes live once the super admin approves the change.
 export async function uploadOwnPhoto(blob) {
   let uid = memorySession?.user?.id;
