@@ -1697,43 +1697,10 @@ export default function App() {
 
         {/* View Member Modal */}
         {selectedMember && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex overflow-y-auto p-4" onClick={() => setSelectedMember(null)}>
-<button type="button" aria-label="বন্ধ করুন" onClick={(e) => { e.stopPropagation(); setSelectedMember(null); }} className="fixed top-4 right-4 z-[60] bg-black/70 text-white rounded-full px-3 py-1.5 text-xs font-bold shadow-lg">✕ বন্ধ</button>
-            <div className={`max-w-lg w-full m-auto rounded-3xl overflow-hidden border ${theme.card} shadow-2xl`} onClick={e => e.stopPropagation()}>
-              <div className="relative h-32 bg-cover bg-center" style={{ backgroundImage: `url(${selectedMember.cover})` }}>
-                <div className="absolute inset-0 bg-black/30" />
-                <button onClick={() => setSelectedMember(null)} className="absolute top-3 right-3 bg-black/50 hover:bg-black/80 text-white rounded-full p-1.5 transition">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="p-6 -mt-12 relative">
-                <img src={selectedMember.avatar} alt={selectedMember.name} className="w-20 h-20 rounded-full object-cover border-4 border-white dark:border-[#1E3F20] shadow-xl" />
-                <h3 className="text-lg font-extrabold mt-3">{selectedMember.name}</h3>
-                <span className="inline-block bg-[#D4AF37]/20 text-[#D4AF37] font-bold text-[10px] px-3 py-1 rounded-full mt-1">
-                  {selectedMember.isDeceased ? 'মরহুম পূর্বপুরুষ' : selectedMember.role}
-                </span>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 italic leading-relaxed">{selectedMember.bio || 'জীবনী পাওয়া যায়নি।'}</p>
-                {!selectedMember.isDeceased && (
-                  <div className="grid grid-cols-2 gap-3 mt-4 text-xs">
-                    <InfoRow icon={<Calendar className="w-3.5 h-3.5 text-emerald-500" />} label="জন্ম" value={(knownDob(selectedMember) ? formatDate(selectedMember.dob) : '—')} />
-                    <InfoRow icon={<MapPin className="w-3.5 h-3.5 text-emerald-500" />} label="স্থান" value={knownPob(selectedMember) || '—'} />
-                    <InfoRow icon={<Briefcase className="w-3.5 h-3.5 text-emerald-500" />} label="পেশা" value={selectedMember.profession || '-'} />
-                    <InfoRow icon={<GraduationCap className="w-3.5 h-3.5 text-emerald-500" />} label="শিক্ষা" value={selectedMember.education || '-'} />
-                    <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={publicPhones[selectedMember.id] || adminPhones[selectedMember.id] || selectedMember.phone || 'গোপন'} />
-                    <InfoRow icon={<Map className="w-3.5 h-3.5 text-emerald-500" />} label="ঠিকানা" value={selectedMember.address || '-'} />
-                  </div>
-                )}
-                <div className="mt-4 p-3 bg-gray-50 dark:bg-black/20 rounded-xl text-[11px] space-y-1 border">
-                  <p>👪 <strong>পিতা:</strong> {members.find(m => m.id === selectedMember.fatherId)?.name || 'অনির্ধারিত'}</p>
-                  <p>👩 <strong>মাতা:</strong> {members.find(m => m.id === selectedMember.motherId)?.name || 'অনির্ধারিত'}</p>
-                  <p>💍 <strong>সঙ্গী:</strong> {members.find(m => m.id === selectedMember.spouseId)?.name || 'অনির্ধারিত'}</p>
-                  {selectedMember.marriageDate && <p>💒 <strong>বিবাহ:</strong> {formatDate(selectedMember.marriageDate)}</p>}
-                </div>
-                <MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />
-                {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id] || adminPhones[selectedMember.id] || selectedMember.phone} />}
-              </div>
-            </div>
-          </div>
+          <MyProfile readOnly member={selectedMember} members={members} inputCls={theme.input}
+            phoneText={publicPhones[selectedMember.id] || adminPhones[selectedMember.id] || (isAdmin ? selectedMember.phone : '') || ''}
+            onClose={() => setSelectedMember(null)}
+            extra={<><MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />{!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id] || adminPhones[selectedMember.id] || (isAdmin ? selectedMember.phone : '')} />}</>} />
         )}
 
         {/* Edit Member Modal */}
@@ -2335,44 +2302,10 @@ export default function App() {
       )}
 
       {selectedMember && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex overflow-y-auto p-4" onClick={() => setSelectedMember(null)}>
-<button type="button" aria-label="বন্ধ করুন" onClick={(e) => { e.stopPropagation(); setSelectedMember(null); }} className="fixed top-4 right-4 z-[60] bg-black/70 text-white rounded-full px-3 py-1.5 text-xs font-bold shadow-lg">✕ বন্ধ</button>
-          <div className={`max-w-lg w-full m-auto rounded-3xl overflow-hidden border ${theme.card} shadow-2xl`} onClick={e => e.stopPropagation()}>
-            <div className="relative h-32 bg-cover bg-center" style={{ backgroundImage: `url(${selectedMember.cover})` }}>
-              <div className="absolute inset-0 bg-black/30" />
-              <button onClick={() => setSelectedMember(null)} className="absolute top-3 right-3 bg-black/50 hover:bg-black/80 text-white rounded-full p-1.5 transition">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 -mt-12 relative">
-              <img src={selectedMember.avatar} alt={selectedMember.name} className="w-20 h-20 rounded-full object-cover border-4 border-white dark:border-[#1E3F20] shadow-xl" />
-              <h3 className="text-lg font-extrabold mt-3">{selectedMember.name}</h3>
-              <span className="inline-block bg-[#D4AF37]/20 text-[#D4AF37] font-bold text-[10px] px-3 py-1 rounded-full mt-1">
-                {selectedMember.isDeceased ? 'মরহুম পূর্বপুরুষ' : selectedMember.role}
-              </span>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 italic leading-relaxed">{selectedMember.bio || 'জীবনী পাওয়া যায়নি।'}</p>
-              {!selectedMember.isDeceased && (
-                <div className="grid grid-cols-2 gap-3 mt-4 text-xs">
-                  <InfoRow icon={<Calendar className="w-3.5 h-3.5 text-emerald-500" />} label="জন্ম" value={(knownDob(selectedMember) ? formatDate(selectedMember.dob) : '—')} />
-                  <InfoRow icon={<MapPin className="w-3.5 h-3.5 text-emerald-500" />} label="স্থান" value={knownPob(selectedMember) || '—'} />
-                  <InfoRow icon={<Briefcase className="w-3.5 h-3.5 text-emerald-500" />} label="পেশা" value={selectedMember.profession || '-'} />
-                  <InfoRow icon={<GraduationCap className="w-3.5 h-3.5 text-emerald-500" />} label="শিক্ষা" value={selectedMember.education || '-'} />
-                  <InfoRow icon={<Phone className="w-3.5 h-3.5 text-emerald-500" />} label="মোবাইল" value={publicPhones[selectedMember.id] || 'গোপন'} />
-                  <InfoRow icon={<Map className="w-3.5 h-3.5 text-emerald-500" />} label="ঠিকানা" value={selectedMember.address || '-'} />
-                </div>
-              )}
-              <div className="mt-4 p-3 bg-gray-50 dark:bg-black/20 rounded-xl text-[11px] space-y-1 border">
-                <p>👪 <strong>পিতা:</strong> {members.find(m => m.id === selectedMember.fatherId)?.name || 'অনির্ধারিত'}</p>
-                <p>👩 <strong>মাতা:</strong> {members.find(m => m.id === selectedMember.motherId)?.name || 'অনির্ধারিত'}</p>
-                <p>💍 <strong>সঙ্গী:</strong> {members.find(m => m.id === selectedMember.spouseId)?.name || 'অনির্ধারিত'}</p>
-                {selectedMember.marriageDate && <p>💒 <strong>বিবাহ:</strong> {formatDate(selectedMember.marriageDate)}</p>}
-                
-              </div>
-              <MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />
-              {!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id]} />}
-            </div>
-          </div>
-        </div>
+          <MyProfile readOnly member={selectedMember} members={members} inputCls={theme.input}
+            phoneText={publicPhones[selectedMember.id] || adminPhones[selectedMember.id] || (isAdmin ? selectedMember.phone : '') || ''}
+            onClose={() => setSelectedMember(null)}
+            extra={<><MemberLinks member={selectedMember} gallery={gallery} events={events} members={members} />{!selectedMember.isDeceased && <ContactButtons phone={publicPhones[selectedMember.id] || adminPhones[selectedMember.id] || (isAdmin ? selectedMember.phone : '')} />}</>} />
       )}
 
       {/* Footer */}
