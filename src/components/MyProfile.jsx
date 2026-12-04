@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { rpc, selectRows, uploadOwnPhoto, uploadFamilyPhoto } from '@/lib/supabase';
-import { compressImage } from '@/lib/images';
+import { Lightbox } from './Lightbox';
+import { ImageCropper } from './ImageCropper';
 import { knownDob, knownPob, knownBio } from '@/lib/placeholders';
 import { EduFields, cleanEdu, eduText } from './Extras6';
 
@@ -24,7 +25,7 @@ const ROLES = { Father: 'পিতা', Mother: 'মাতা', Child: 'সন�
 const roleBn = (r) => ROLES[r] || r;
 
 // A Facebook-style page for the signed-in member's own profile. Every change is a request the super admin approves.
-export function MyProfile({ member, account = null, family = false, members, inputCls, notify, onClose, onSaved, onLogout }) {
+export function MyProfile({ member, account = null, family = false, readOnly = false, phoneText = '', extra = null, members, inputCls, notify, onClose, onSaved, onLogout }) {
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -33,11 +34,13 @@ export function MyProfile({ member, account = null, family = false, members, inp
   const [phone, setPhone] = useState(account?.phone || '');
   const [isPublic, setIsPublic] = useState(!!account?.phone_public);
   const [phoneMsg, setPhoneMsg] = useState(null);
+  const [crop, setCrop] = useState(null);
+  const [zoomSrc, setZoomSrc] = useState('');
   const avatarInput = useRef(null);
   const coverInput = useRef(null);
 
   useEffect(() => {
-    if (family) return;
+    if (family || readOnly) return;
     selectRows('pending_members', 'select=id&data->>kind=eq.correction').then(r => setWaiting(r.length > 0)).catch(() => {});
   }, []);
 
@@ -47,17 +50,24 @@ export function MyProfile({ member, account = null, family = false, members, inp
   const avatar = photos.avatar || member?.avatar;
   const cover = photos.cover || member?.cover;
 
-  const pick = (key) => async (e) => {
+  const pick = (key) => (e) => {
     const input = e.target;
     const file = input.files && input.files[0];
     if (!file) return;
-    setBusy(true); setMsg('ছবি আপলোড হচ্ছে...'); setEdit(true);
+    if (!/^image\//.test(file.type)) { setMsg('❌ শুধু ছবি বেছে নিন।'); input.value = ''; return; }
+    setCrop({ key, file });
+    input.value = '';
+  };
+
+  const uploadCropped = async (blob) => {
+    const key = crop.key;
+    setCrop(null); setBusy(true); setMsg('ছবি আপলোড হচ্ছে...'); setEdit(true);
     try {
-      const url = await (family ? uploadFamilyPhoto : uploadOwnPhoto)(await compressImage(file));
+      const url = await (family ? uploadFamilyPhoto : uploadOwnPhoto)(blob);
       setPhotos(p => ({ ...p, [key]: url }));
       setMsg('✅ ছবি লোড হয়েছে। নিচে "অনুরোধ পাঠান" চাপুন।');
-    } catch { { setMsg('❌ ছবি আপলোড করা যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।'); notify?.('ছবি আপলোড করা যায়নি।', 'error'); } }
-    finally { setBusy(false); input.value = ''; }
+    } catch { setMsg('❌ ছবি আপলোড করা যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।'); notify?.('ছবি আপলোড করা যায়নি।', 'error'); }
+    finally { setBusy(false); }
   };
 
   const submit = async (e) => {
@@ -112,33 +122,33 @@ export function MyProfile({ member, account = null, family = false, members, inp
   return (
     <div className="fixed inset-0 z-[70] bg-black/60 flex overflow-y-auto sm:p-4" onClick={onClose}>
       <div className="m-auto w-full max-w-xl sm:rounded-3xl overflow-hidden bg-white dark:bg-[#163018] text-gray-900 dark:text-white border-2 border-[#D4AF37]/50 min-h-full sm:min-h-0" onClick={(e) => e.stopPropagation()}>
-        <div className="relative h-36 sm:h-44 bg-[#1E3F20] bg-cover bg-center" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
-          <button onClick={onClose} aria-label="বন্ধ করুন" className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/60 text-white text-xs font-bold">✕ বন্ধ</button>
-          {member && camera('cover', 'bottom-3 right-3')}
+        <div className={`relative h-36 sm:h-44 bg-[#1E3F20] bg-cover bg-center ${cover ? 'cursor-zoom-in' : ''}`} style={cover ? { backgroundImage: `url(${cover})` } : undefined} onClick={() => cover && setZoomSrc(cover)}>
+          <button onClick={(e) => { e.stopPropagation(); onClose(); }} aria-label="বন্ধ করুন" className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/60 text-white text-xs font-bold">✕ বন্ধ</button>
+          {member && !readOnly && camera('cover', 'bottom-3 right-3')}
           <input ref={coverInput} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={pick('cover')} />
           <input ref={avatarInput} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={pick('avatar')} />
         </div>
         <div className="px-5 pb-6 -mt-12 relative space-y-4">
           <div className="relative w-24 h-24">
             {avatar
-              ? <img src={avatar} alt={name} className="w-24 h-24 rounded-full object-cover border-4 border-white dark:border-[#163018] shadow-xl bg-white" />
+              ? <img src={avatar} alt={name} onClick={() => setZoomSrc(avatar)} className="cursor-zoom-in w-24 h-24 rounded-full object-cover border-4 border-white dark:border-[#163018] shadow-xl bg-white" />
               : <div className="w-24 h-24 rounded-full border-4 border-white dark:border-[#163018] shadow-xl bg-[#1E3F20] text-[#D4AF37] flex items-center justify-center text-3xl font-extrabold">{(name || '?').slice(0, 1)}</div>}
-            {member && camera('avatar', '-bottom-1 -right-1')}
+            {member && !readOnly && camera('avatar', '-bottom-1 -right-1')}
           </div>
           <div>
             <h2 className="text-xl font-extrabold">{name || 'আমার প্রোফাইল'}</h2>
-            {member?.role && <span className="inline-block bg-[#D4AF37]/20 text-[#8a6d1d] dark:text-[#D4AF37] font-bold text-[10px] px-3 py-1 rounded-full mt-1">{roleBn(member.role)}</span>}
+            {member?.role && <span className="inline-block bg-[#D4AF37]/20 text-[#8a6d1d] dark:text-[#D4AF37] font-bold text-[10px] px-3 py-1 rounded-full mt-1">{member.isDeceased ? 'মরহুম' : roleBn(member.role)}</span>}
             <p className="text-[11px] text-gray-500 mt-1 break-all">{account?.email || ''}</p>
           </div>
 
-          {waiting && <p className="text-[11px] font-bold text-amber-600 p-2.5 rounded-xl bg-amber-500/10">⏳ আপনার একটি অনুরোধ অনুমোদনের অপেক্ষায় আছে। নতুন পাঠালে সেটি বদলে যাবে।</p>}
+          {waiting && !readOnly && <p className="text-[11px] font-bold text-amber-600 p-2.5 rounded-xl bg-amber-500/10">⏳ আপনার একটি অনুরোধ অনুমোদনের অপেক্ষায় আছে। নতুন পাঠালে সেটি বদলে যাবে।</p>}
           {msg && <p className="text-xs font-bold break-words">{msg}</p>}
 
           {!member && <p className="text-xs text-gray-500">আপনার অ্যাকাউন্ট এখনো কোনো সদস্যের সঙ্গে যুক্ত হয়নি।</p>}
 
-          {member && !edit && (
+          {member && (!edit || readOnly) && (
             <div className="space-y-3">
-              <button type="button" onClick={() => { setEdit(true); setMsg(''); }} className="w-full text-xs font-bold px-3 py-2.5 rounded-xl bg-emerald-700 text-white">✏️ প্রোফাইল এডিট</button>
+              {!readOnly && <button type="button" onClick={() => { setEdit(true); setMsg(''); }} className="w-full text-xs font-bold px-3 py-2.5 rounded-xl bg-emerald-700 text-white">✏️ প্রোফাইল এডিট</button>}
               {knownBio(member) && <p className="text-[13px] italic leading-relaxed text-gray-600 dark:text-gray-300 p-3 rounded-xl bg-[#D4AF37]/10">“{knownBio(member)}”</p>}
               <div className="rounded-2xl border border-black/10 dark:border-white/10 px-4">
                 {info('🎂', 'জন্ম', bnDate(startValue(member, 'dob')))}
@@ -146,7 +156,10 @@ export function MyProfile({ member, account = null, family = false, members, inp
                 {info('💼', 'পেশা', member.profession)}
                 {info('🎓', 'শিক্ষা', eduText(eduOf(member)) || member.education)}
                 {info('🏠', 'ঠিকানা', member.address)}
-                {info('📞', 'ফোন', account?.phone ? toBn(account.phone) + (account.phone_public ? ' (পাবলিক)' : ' (প্রাইভেট)') : '')}
+                {readOnly
+                  ? (!member.isDeceased && info('📞', 'ফোন', phoneText ? toBn(phoneText) : 'গোপন'))
+                  : info('📞', 'ফোন', account?.phone ? toBn(account.phone) + (account.phone_public ? ' (পাবলিক)' : ' (প্রাইভেট)') : '')}
+                {member.isDeceased && info('🕊️', 'মৃত্যু', bnDate(member.deathDate))}
                 {info('💒', 'বিবাহের তারিখ', bnDate(member.marriageDate))}
               </div>
               {(member.fatherId || member.motherId || member.spouseId || kids.length > 0) && (
@@ -160,11 +173,12 @@ export function MyProfile({ member, account = null, family = false, members, inp
               {LONG.slice(1).filter(([k]) => member[k]).map(([k, l]) => (
                 <div key={k} className="rounded-2xl border border-black/10 dark:border-white/10 p-4"><p className="text-[10px] text-gray-400 font-bold mb-1">{l}</p><p className="text-[13px] leading-relaxed whitespace-pre-line">{member[k]}</p></div>
               ))}
-              <p className="text-[10px] text-gray-400 text-center">বাবা-মা, সঙ্গী ও সন্তানের সম্পর্ক শুধু সুপার অ্যাডমিন বদলাতে পারেন।</p>
+              {!readOnly && <p className="text-[10px] text-gray-400 text-center">বাবা-মা, সঙ্গী ও সন্তানের সম্পর্ক শুধু সুপার অ্যাডমিন বদলাতে পারেন।</p>}
+              {extra}
             </div>
           )}
 
-          {member && edit && (
+          {member && edit && !readOnly && (
             <form onSubmit={submit} className="space-y-2">
               <p className="text-[11px] text-gray-400">যা বদলাতে চান বদলান। সুপার অ্যাডমিন অনুমোদন দিলে চালু হবে। ছবি বদলাতে ছবির ওপরের 📷 চাপুন।</p>
               <div className="grid grid-cols-2 gap-2">
@@ -198,7 +212,7 @@ export function MyProfile({ member, account = null, family = false, members, inp
             </form>
           )}
 
-          {!family && account && (
+          {!readOnly && !family && account && (
           <div className="pt-3 border-t border-black/10 dark:border-white/10 space-y-2">
             <label className="block text-[10px] text-gray-400 font-bold uppercase">ফোন নম্বর (এটি সঙ্গে সঙ্গে সংরক্ষণ হয়)</label>
             <div className="flex gap-2 items-center">
@@ -213,7 +227,9 @@ export function MyProfile({ member, account = null, family = false, members, inp
             <button type="button" onClick={savePhone} disabled={busy} className="w-full bg-[#1E3F20] text-[#D4AF37] font-bold text-xs py-2.5 rounded-xl disabled:opacity-60">ফোন সংরক্ষণ করুন</button>
           </div>
           )}
-          <button type="button" onClick={onLogout} className="w-full text-red-500 font-bold p-2 text-xs">লগআউট</button>
+          {!readOnly && <button type="button" onClick={onLogout} className="w-full text-red-500 font-bold p-2 text-xs">লগআউট</button>}
+          {zoomSrc && <Lightbox src={zoomSrc} alt={name} onClose={() => setZoomSrc('')} />}
+          {crop && <ImageCropper file={crop.file} aspect={crop.key === 'avatar' ? 1 : 3} round={crop.key === 'avatar'} outWidth={crop.key === 'avatar' ? 800 : 1600} onDone={uploadCropped} onCancel={(why) => { setCrop(null); if (why === 'error') setMsg('❌ এই ছবিটি খোলা যায়নি। অন্য ছবি বেছে নিন।'); }} />}
         </div>
       </div>
     </div>
