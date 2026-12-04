@@ -64,12 +64,12 @@ await p.waitForTimeout(300);
 step('other');
 await p.click('button:has-text("সদস্য তালিকা"):visible, a:has-text("সদস্য তালিকা"):visible', { timeout: 3000 }).catch(() => console.log('NOLISTTAB'));
 await p.waitForTimeout(800);
-const other = p.getByText('আব্দুল করিম', { exact: true }).first();
+const other = p.locator('button:has-text("বিস্তারিত")').first();
 if (await other.count()) {
   await other.click({ timeout: 4000 }).catch(() => console.log('NOOTHERCLICK'));
   await p.waitForTimeout(800);
   const mt = await p.innerText('body');
-  console.log('OTHERBODY:', mt.slice(300, 1300).replace(/\n/g, ' | '));
+  console.log('OTHERBODY:', mt.slice(0, 700).replace(/\n/g, ' | '));
   console.log((mt.includes('আব্দুল করিম') && mt.includes('গোপন') && !mt.includes('প্রোফাইল এডিট') ? 'PASS' : 'FAIL') + ' others profile read-only page');
 } else console.log('SKIP others profile (no card on screen)');
 console.log('ERRORS:\n' + errs.join('\n'));
