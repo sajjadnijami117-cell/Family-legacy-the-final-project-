@@ -16,7 +16,7 @@ await p.route('**/rest/v1/**', r => {
   if (u.includes('/pending_members')) return r.fulfill({ json: [{ id: 'p1' }] });
   if (u.includes('/members')) return r.fulfill({ json: [
     { id: 'm1', data: { id: 'm1', name: 'আব্দুল করিম', gender: 'Male', role: 'Father', dob: '1960-05-04' }, created_at: '2026-01-01' },
-    { id: 'm3', data: { id: 'm3', name: 'সাজ্জাদ হোসেন', gender: 'Male', role: 'Son', fatherId: 'm1', dob: '1995-01-01', profession: 'ব্যবসা', educationJson: '[{"level":"এসএসসি","institute":"X","year":"2010"}]' }, created_at: '2026-01-01' }] });
+    { id: 'm3', data: { id: 'm3', name: 'সাজ্জাদ হোসেন', gender: 'Male', role: 'Son', avatar: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', fatherId: 'm1', dob: '1995-01-01', profession: 'ব্যবসা', educationJson: '[{"level":"এসএসসি","institute":"X","year":"2010"}]' }, created_at: '2026-01-01' }] });
   return r.fulfill({ json: [] });
 });
 await p.route('**/storage/v1/**', r => r.fulfill({ json: { Key: 'ok' } }));
@@ -50,15 +50,16 @@ await p.click('text=প্রোফাইল এডিট');
 await p.waitForTimeout(500);
 t = await p.innerText('body');
 console.log((t.includes('অনুরোধ পাঠান') && !t.includes('ভুল জানান') && t.includes('ফোন নম্বর (অনুমোদনের পর চালু হবে)') ? 'PASS' : 'FAIL') + ' edit form with phone');
-await p.locator('img[alt="সাজ্জাদ হোসেন"]').first().click().catch(() => console.log('NOAVATAR'));
+await p.click('button:has-text("বাতিল")', { timeout: 3000 }).catch(() => {});
+await p.locator('img[alt="সাজ্জাদ হোসেন"]').first().click({ timeout: 4000 }).catch(() => console.log('NOAVATAR'));
 await p.waitForTimeout(500);
 console.log(((await p.locator('div.z-\\[90\\]').count()) === 1 ? 'PASS' : 'FAIL') + ' photo zoom viewer');
-await p.click('div.z-\\[90\\] button').catch(() => {});
-await p.click('text=বন্ধ').catch(() => {});
+await p.click('div.z-\\[90\\] button', { timeout: 3000 }).catch(() => {});
+await p.click('button:has-text("বন্ধ")', { timeout: 3000 }).catch(() => console.log('NOCLOSE'));
 await p.waitForTimeout(300);
 const other = p.locator('text=আব্দুল করিম').first();
 if (await other.count()) {
-  await other.click().catch(() => {});
+  await other.click({ timeout: 4000 }).catch(() => console.log('NOOTHERCLICK'));
   await p.waitForTimeout(800);
   const mt = await p.innerText('body');
   console.log((mt.includes('আব্দুল করিম') && mt.includes('গোপন') && !mt.includes('প্রোফাইল এডিট') ? 'PASS' : 'FAIL') + ' others profile read-only page');
