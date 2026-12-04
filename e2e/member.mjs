@@ -2,6 +2,9 @@ import { chromium } from 'playwright';
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
 const errs = [];
+setTimeout(() => { console.log('WATCHDOG: test hung'); process.exit(2); }, 100000);
+p.setDefaultTimeout(8000);
+const step = (n) => console.log('STEP ' + n);
 p.on('pageerror', e => errs.push('[pageerror] ' + e.message));
 p.on('console', m => { if (m.type() === 'error') errs.push('[console] ' + m.text()); });
 await p.route('**/auth/v1/**', r => {
@@ -51,12 +54,14 @@ await p.waitForTimeout(500);
 t = await p.innerText('body');
 console.log((t.includes('অনুরোধ পাঠান') && !t.includes('ভুল জানান') && t.includes('ফোন নম্বর (অনুমোদনের পর চালু হবে)') ? 'PASS' : 'FAIL') + ' edit form with phone');
 await p.click('button:has-text("বাতিল")', { timeout: 3000 }).catch(() => {});
+step('zoom');
 await p.locator('img[alt="সাজ্জাদ হোসেন"]').first().click({ timeout: 4000 }).catch(() => console.log('NOAVATAR'));
 await p.waitForTimeout(500);
 console.log(((await p.locator('div.z-\\[90\\]').count()) === 1 ? 'PASS' : 'FAIL') + ' photo zoom viewer');
 await p.click('div.z-\\[90\\] button', { timeout: 3000 }).catch(() => {});
 await p.click('button:has-text("বন্ধ")', { timeout: 3000 }).catch(() => console.log('NOCLOSE'));
 await p.waitForTimeout(300);
+step('other');
 const other = p.locator('text=আব্দুল করিম').first();
 if (await other.count()) {
   await other.click({ timeout: 4000 }).catch(() => console.log('NOOTHERCLICK'));
