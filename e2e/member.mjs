@@ -62,7 +62,9 @@ await p.click('div.z-\\[90\\] button', { timeout: 3000 }).catch(() => {});
 await p.click('button:has-text("বন্ধ")', { timeout: 3000 }).catch(() => console.log('NOCLOSE'));
 await p.waitForTimeout(300);
 step('other');
-const other = p.locator('text=আব্দুল করিম').first();
+await p.click('button:has-text("সদস্য তালিকা"):visible, a:has-text("সদস্য তালিকা"):visible', { timeout: 3000 }).catch(() => console.log('NOLISTTAB'));
+await p.waitForTimeout(800);
+const other = p.getByText('আব্দুল করিম', { exact: true }).first();
 if (await other.count()) {
   await other.click({ timeout: 4000 }).catch(() => console.log('NOOTHERCLICK'));
   await p.waitForTimeout(800);
