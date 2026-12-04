@@ -69,7 +69,7 @@ if (await other.count()) {
   await other.click({ timeout: 4000 }).catch(() => console.log('NOOTHERCLICK'));
   await p.waitForTimeout(800);
   const mt = await p.innerText('body');
-  console.log('OTHERBODY:', mt.slice(0, 500).replace(/\n/g, ' | '));
+  console.log('OTHERBODY:', mt.slice(300, 1300).replace(/\n/g, ' | '));
   console.log((mt.includes('আব্দুল করিম') && mt.includes('গোপন') && !mt.includes('প্রোফাইল এডিট') ? 'PASS' : 'FAIL') + ' others profile read-only page');
 } else console.log('SKIP others profile (no card on screen)');
 console.log('ERRORS:\n' + errs.join('\n'));
