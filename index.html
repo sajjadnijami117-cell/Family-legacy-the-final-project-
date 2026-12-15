@@ -9,33 +9,27 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <style>
-#splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#2d5a2f 0%,#1E3F20 45%,#122a14 100%);color:#e9c765;font-family:'Noto Sans Bengali','Segoe UI',Arial,sans-serif;transition:opacity .6s ease,visibility .6s;animation:sp-failsafe .6s ease 5s forwards}
+#splash{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#2d5a2f 0%,#1E3F20 50%,#122a14 100%);transition:opacity .55s ease,visibility .55s;animation:sp-failsafe .55s ease 4s forwards}
 #splash.sp-out{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes sp-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
-#splash .sp-ring{position:absolute;width:min(78vw,340px);aspect-ratio:1;border-radius:50%;border:1.5px solid rgba(212,175,55,.45);box-shadow:0 0 60px rgba(212,175,55,.12),inset 0 0 50px rgba(212,175,55,.08);margin-top:-9vh;animation:sp-ring 1.2s ease both}
-@keyframes sp-ring{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
-#splash svg{width:min(66vw,290px);height:auto;margin-top:-9vh;position:relative;overflow:visible}
-#splash .sp-limbs path,#splash .sp-roots path{stroke-dasharray:1;stroke-dashoffset:1;animation:sp-draw 1.1s cubic-bezier(.4,0,.2,1) forwards;animation-delay:calc(.15s + var(--k)*.11s)}
-#splash .sp-roots path{animation-delay:calc(var(--k)*.1s)}
-@keyframes sp-draw{to{stroke-dashoffset:0}}
-#splash .sp-dots circle{transform-box:fill-box;transform-origin:center;transform:scale(0);opacity:0;filter:drop-shadow(0 0 4px rgba(246,220,138,.95));animation:sp-pop .6s cubic-bezier(.2,1.4,.4,1) forwards,sp-twinkle 2.4s ease-in-out infinite;animation-delay:calc(1.1s + var(--i)*.1s),calc(2.2s + var(--i)*.17s)}
-@keyframes sp-pop{to{transform:scale(1);opacity:1}}
-@keyframes sp-twinkle{0%,100%{filter:drop-shadow(0 0 3px rgba(246,220,138,.7))}50%{filter:drop-shadow(0 0 9px rgba(255,236,170,1))}}
-#splash h1{margin:34px 24px 0;font-size:clamp(20px,6vw,28px);font-weight:800;text-align:center;line-height:1.35;color:#f3e3ad;opacity:0;transform:translateY(10px);animation:sp-up .9s ease 1.7s forwards}
-#splash .sp-sub{margin:6px 24px 0;font-size:12px;letter-spacing:.04em;color:#c9a94f;text-align:center;opacity:0;animation:sp-up .9s ease 2.05s forwards}
-@keyframes sp-up{to{opacity:1;transform:none}}
-#splash .sp-line{position:absolute;bottom:9vh;width:120px;height:2px;background:rgba(212,175,55,.2);border-radius:2px;overflow:hidden}
-#splash .sp-line i{display:block;height:100%;width:40%;background:linear-gradient(90deg,transparent,#f3d77a,transparent);animation:sp-slide 1.3s ease-in-out infinite}
-@keyframes sp-slide{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
-#splash .sp-f{position:absolute;bottom:18%;width:5px;height:5px;border-radius:50%;background:#f6dc8a;box-shadow:0 0 8px #f6dc8a;opacity:0;animation:sp-float 5s ease-in infinite;animation-delay:var(--d)}
-@keyframes sp-float{0%{opacity:0;transform:translateY(0)}20%{opacity:.9}100%{opacity:0;transform:translateY(-55vh) translateX(var(--x))}}
+#splash .sp-wrap{position:relative;width:min(70vw,300px);aspect-ratio:1;opacity:0;transform:scale(.94);animation:sp-in .9s cubic-bezier(.22,.61,.36,1) forwards;will-change:transform,opacity}
+@keyframes sp-in{to{opacity:1;transform:none}}
+#splash .sp-glow{position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle,rgba(233,199,101,.28) 0%,rgba(233,199,101,0) 62%);opacity:0;animation:sp-glow 1.6s ease-out .9s forwards;will-change:opacity}
+@keyframes sp-glow{0%{opacity:0}45%{opacity:1}100%{opacity:.55}}
+#splash .sp-ring{position:absolute;inset:-12%;border-radius:50%;border:1.5px solid rgba(212,175,55,.5);opacity:0;transform:scale(.85);animation:sp-in 1s cubic-bezier(.22,.61,.36,1) .1s forwards;will-change:transform,opacity}
+#splash svg{position:relative;display:block;width:100%;height:100%;clip-path:inset(100% 0 0 0);animation:sp-grow 1.3s cubic-bezier(.45,.05,.25,1) .2s forwards}
+@keyframes sp-grow{to{clip-path:inset(-10% -10% -10% -10%)}}
+#splash .sp-dots circle{opacity:0;animation:sp-dot .5s ease-out forwards;animation-delay:calc(.95s + var(--i)*.07s)}
+@keyframes sp-dot{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
   </head>
   <body>
     <div id="splash" aria-hidden="true">
-      <div class="sp-ring"></div>
-      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9a7a2a"/><stop offset="1" stop-color="#e9c765"/></linearGradient></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <div class="sp-wrap">
+        <div class="sp-glow"></div>
+        <div class="sp-ring"></div>
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9a7a2a"/><stop offset="1" stop-color="#e9c765"/></linearGradient></defs><g fill="none" stroke-linecap="round" stroke-linejoin="round">
 <g class="sp-roots" stroke="url(#g1)" stroke-width="2.2">
 <path pathLength="1" style="--k:1" d="M100 172 C92 180 82 183 70 191"/><path pathLength="1" style="--k:2" d="M100 172 C108 180 120 183 132 191"/><path pathLength="1" style="--k:3" d="M100 172 L100 192"/>
 </g>
@@ -57,19 +51,15 @@
 <circle style="--i:1" cx="36" cy="88" r="5"/><circle style="--i:2" cx="58" cy="108" r="4"/><circle style="--i:3" cx="56" cy="56" r="5"/><circle style="--i:4" cx="76" cy="76" r="4"/><circle style="--i:5" cx="88" cy="38" r="5"/><circle style="--i:6" cx="100" cy="60" r="5.5"/><circle style="--i:7" cx="112" cy="38" r="5"/><circle style="--i:8" cx="126" cy="70" r="4"/><circle style="--i:9" cx="146" cy="50" r="5"/><circle style="--i:10" cx="166" cy="80" r="5"/><circle style="--i:11" cx="144" cy="100" r="4"/><circle style="--i:12" cx="100" cy="22" r="6.5"/>
 </g>
 </svg>
-      <h1 id="sp-title">পারিবারিক ঐতিহ্য আর্কাইভ</h1>
-      <p class="sp-sub">সুরক্ষিত পারিবারিক ঐতিহ্য ও আর্কাইভ</p>
-      <span class="sp-f" style="left:14%;--d:0.2s;--x:30px"></span><span class="sp-f" style="left:28%;--d:1.4s;--x:-25px"></span><span class="sp-f" style="left:44%;--d:0.8s;--x:20px"></span><span class="sp-f" style="left:61%;--d:2.0s;--x:-30px"></span><span class="sp-f" style="left:76%;--d:0.5s;--x:25px"></span><span class="sp-f" style="left:88%;--d:1.7s;--x:-20px"></span>
-      <div class="sp-line"><i></i></div>
+      </div>
     </div>
     <script>
       (function () {
         var t0 = Date.now();
-        try { var s = localStorage.getItem('family_title_v1'); if (s) document.getElementById('sp-title').textContent = s.replace(' ঐতিহ্য আর্কাইভ', ' পরিবার'); } catch (e) {}
         window.__hideSplash = function () {
           var el = document.getElementById('splash'); if (!el) return;
-          var wait = Math.max(0, 2900 - (Date.now() - t0));
-          setTimeout(function () { el.classList.add('sp-out'); setTimeout(function () { el.remove(); }, 700); }, wait);
+          var wait = Math.max(0, 2300 - (Date.now() - t0));
+          setTimeout(function () { el.classList.add('sp-out'); setTimeout(function () { el.remove(); }, 650); }, wait);
         };
         window.addEventListener('load', window.__hideSplash);
       })();
