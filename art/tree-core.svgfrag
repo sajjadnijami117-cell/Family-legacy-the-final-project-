@@ -1,0 +1,21 @@
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g class="sp-roots" stroke="url(#g1)" stroke-width="2.2">
+<path pathLength="1" d="M100 172 C92 180 82 183 70 191"/><path pathLength="1" d="M100 172 C108 180 120 183 132 191"/><path pathLength="1" d="M100 172 L100 192"/>
+</g>
+<g class="sp-limbs" stroke="url(#g1)">
+<path pathLength="1" stroke-width="5" d="M100 174 C101 150 98 130 100 104"/>
+<path pathLength="1" stroke-width="3" d="M100 138 C88 128 72 124 58 108"/>
+<path pathLength="1" stroke-width="3" d="M100 130 C112 120 130 116 144 100"/>
+<path pathLength="1" stroke-width="3" d="M99 114 C90 102 80 94 76 76"/>
+<path pathLength="1" stroke-width="3" d="M100 108 C110 96 120 86 126 70"/>
+<path pathLength="1" stroke-width="3.4" d="M100 106 C100 90 100 78 100 60"/>
+<path pathLength="1" stroke-width="2" d="M58 108 C50 100 42 98 36 88"/>
+<path pathLength="1" stroke-width="2" d="M144 100 C152 92 160 90 166 80"/>
+<path pathLength="1" stroke-width="2" d="M76 76 C70 68 62 64 56 56"/>
+<path pathLength="1" stroke-width="2" d="M126 70 C132 62 140 58 146 50"/>
+<path pathLength="1" stroke-width="2" d="M100 60 C94 52 90 46 88 38"/>
+<path pathLength="1" stroke-width="2" d="M100 60 C106 52 110 46 112 38"/>
+</g></g>
+<g class="sp-dots" fill="#f6dc8a">
+<circle cx="36" cy="88" r="5"/><circle cx="58" cy="108" r="4"/><circle cx="56" cy="56" r="5"/><circle cx="76" cy="76" r="4"/><circle cx="88" cy="38" r="5"/><circle cx="100" cy="60" r="5.5"/><circle cx="112" cy="38" r="5"/><circle cx="126" cy="70" r="4"/><circle cx="146" cy="50" r="5"/><circle cx="166" cy="80" r="5"/><circle cx="144" cy="100" r="4"/><circle cx="100" cy="22" r="6.5"/>
+</g>
