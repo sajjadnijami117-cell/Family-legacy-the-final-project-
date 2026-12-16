@@ -60,6 +60,8 @@ body.play #cross{display:block}
 body.play #hint{display:none}
 input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radius:12px;border:2px solid var(--gold);background:rgba(0,0,0,.45);color:#fff;margin:4px;width:min(70vw,260px);text-align:center;user-select:text;-webkit-user-select:text}
 .btn.alt{background:linear-gradient(#2d5a2f,#1E3F20);color:var(--gold2);border-color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);background:rgba(0,0,0,.6);border:1.5px solid var(--gold);color:var(--gold2);font-weight:800;padding:6px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4}
+#bSwap{right:calc(max(22px,env(safe-area-inset-right)) + var(--b)*1.5);bottom:calc(max(24px,6vh) + var(--b)*1.0);width:calc(var(--b)*.8);height:calc(var(--b)*.8);font-size:clamp(14px,3.4vh,20px)}
 #omsg{min-height:20px;margin-top:8px;color:#ffb4a8;font-size:13px}
 </style>
 </head>
@@ -69,20 +71,21 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 <div id="joy"><i></i></div>
 <div id="vig"></div><div id="cross"><i></i></div><div id="hitm">✕</div>
 <div class="hudw"><div id="hpw"><div id="hpb"><i id="hpf"></i></div><span id="hpt">১০০</span></div><div id="top"><div id="mtime"></div><div id="score"></div></div><div id="ammo"></div><div id="feed"></div></div>
+<div id="toast"></div>
 <div id="dead">তুমি মারা গেছ</div>
-<div class="tb" id="bJump">⬆</div><div class="tb" id="bFire">🔫</div><div class="tb" id="bReload">↻</div>
+<div class="tb" id="bJump">⬆</div><div class="tb" id="bFire">🔫</div><div class="tb" id="bReload">↻</div><div class="tb" id="bSwap">🔄</div>
 <div class="scr" id="end"><h1 id="endt" style="font-size:clamp(30px,9vh,64px)"></h1><div class="sub" id="endb"></div><button class="btn" id="again">আবার খেলুন</button></div>
 <div class="scr on" id="load"><h1 style="font-size:clamp(30px,9vh,60px)">চর দখল</h1><div class="bar"><i></i></div><div class="sub" style="margin-top:12px">লোড হচ্ছে…</div></div>
 <div class="scr" id="title">
   <h1>চর দখল</h1>
-  <div class="sub">ডেথম্যাচ — ৫ বটের বিরুদ্ধে, আগে ১০ জন মারলে জয়</div>
-  <button class="btn" id="go">একা খেলুন (বটের সাথে)</button><button class="btn alt" id="goOnline">অনলাইনে বন্ধুদের সাথে</button>
-  <div class="help">ফোন: বাঁয়ে জয়স্টিক দিয়ে চলুন, ডান দিকে আঙুল টেনে চারদিক দেখুন, ডানে 🔫 গুলি, ⬆ লাফ, ↻ রিলোড।<br>কম্পিউটার: W A S D চলা · মাউস (ক্লিক করে) ঘোরা · Space লাফ · Shift দৌড় · বাম ক্লিক গুলি · R রিলোড</div>
+  <div class="sub">ডেথম্যাচ: আগে ১০ জন মারলে জয় · ব্যাটল রয়্যাল: শেষ জন টিকলে জয়</div>
+  <button class="btn" id="go">ডেথম্যাচ (বটের সাথে)</button><button class="btn" id="goBR">ব্যাটল রয়্যাল (বটের সাথে)</button><button class="btn alt" id="goOnline">অনলাইনে বন্ধুদের সাথে</button>
+  <div class="help">ফোন: বাঁয়ে জয়স্টিক দিয়ে চলুন, ডান দিকে আঙুল টেনে চারদিক দেখুন, ডানে 🔫 গুলি, ⬆ লাফ, ↻ রিলোড।<br>কম্পিউটার: W A S D চলা · মাউস (ক্লিক করে) ঘোরা · Space লাফ · Shift দৌড় · বাম ক্লিক গুলি · R রিলোড · ১-৪ / Q অস্ত্র বদল · ব্যাটল রয়্যাল: ঝকঝকে বাক্স থেকে অস্ত্র, গুলি, ওষুধ কুড়ান; লাল সীমার বাইরে গেলে ক্ষতি</div>
   <a class="link" href="../">← পরিবারের সাইটে ফিরুন</a>
 </div>
 <div class="scr" id="onl"><h1 style="font-size:clamp(28px,8vh,52px)">অনলাইন খেলা</h1>
  <div class="sub">বন্ধুরা একই ঘরের কোড দিলে একসাথে খেলা যাবে (সর্বোচ্চ ৪ জন)</div>
- <input id="oname" maxlength="12" placeholder="তোমার নাম" autocomplete="off"><input id="ocode" maxlength="6" placeholder="ঘরের কোড (যেমন 1234)" inputmode="numeric" autocomplete="off">
+ <select id="omode" style="font:inherit;font-weight:700;font-size:16px;padding:10px;border-radius:12px;border:2px solid var(--gold);background:rgba(0,0,0,.55);color:#fff;margin:4px"><option value="dm">ডেথম্যাচ</option><option value="br">ব্যাটল রয়্যাল</option></select><br><input id="oname" maxlength="12" placeholder="তোমার নাম" autocomplete="off"><input id="ocode" maxlength="6" placeholder="ঘরের কোড (যেমন 1234)" inputmode="numeric" autocomplete="off">
  <div><button class="btn" id="ojoin">ঢুকুন</button><button class="btn alt" id="oback">পেছনে</button></div><div id="omsg"></div></div>
 <div id="err" class="scr"><h1 style="font-size:28px">খেলা চালু করা যায়নি</h1><div class="sub">ইন্টারনেট সংযোগ দেখে পাতাটা আবার খুলুন।<br><span id="errm" style="font-size:11px;opacity:.7"></span></div></div>
 <div id="rotate"><span style="font-size:60px">📱</span>ফোনটা আড়াআড়ি করে ধরুন</div>
@@ -346,27 +349,34 @@ function damage(t,amt,by){
  if(t.isMe){S.hp=Math.max(0,S.hp-amt);$('vig').style.opacity=Math.min(1,.5+amt/20);setTimeout(()=>{$('vig').style.opacity=S.hp<30?.5:0},250);snd('hurt');
   if(S.hp<=0){S.alive=false;S.deaths++;S.respT=3;S.firing=false;$('dead').style.display='block';feed((by.name||'বট')+' → তুমি');by.kills++;if(ONLINE)netSend('dead',{by:by.id,bn:by.name,to:myName})}}
  else{t.hp-=amt;if(t.hp<=0){t.alive=false;t.dead=0;by.kills++;feed(by.name+' → '+t.name);if(by.isMe)snd('kill')}}
- if(by.kills>=WIN_KILLS)endMatch();
+ if(!BR&&by.kills>=WIN_KILLS)endMatch();
 }
 function fire(){
  if(!playing||!S.alive||S.over||S.reload>0||S.fireT>0)return;
+ const w=W[S.w];
  if(S.ammo<=0){reload();return}
- S.ammo--;S.fireT=.11;aimT=1.4;au();snd('shot');
- const sp=.006+Math.min(1,Math.hypot(P.vx,P.vz)/7)*.014+(P.ground?0:.02);
- const ox=camera.position.x,oy=camera.position.y,oz=camera.position.z;
- v2.copy(fwd);v2.x+=(Math.random()-.5)*sp*2;v2.y+=(Math.random()-.5)*sp*2;v2.z+=(Math.random()-.5)*sp*2;v2.normalize();
- const dx=v2.x,dy=v2.y,dz=v2.z;
- let tmax=obstacleT(ox,oy,oz,dx,dy,dz,150);const gt=dy<0?-oy/dy:1e9;if(gt<tmax)tmax=gt;
- let hit=null,ht=tmax,head=false;
- for(const b of others()){if(!b.alive)continue;const r=entT(b,ox,oy,oz,dx,dy,dz);if(r.t<ht){ht=r.t;hit=b;head=r.head}}
- const from=muzzle(player).clone(),to=new THREE.Vector3(ox+dx*ht,oy+dy*ht,oz+dz*ht);
- if(ONLINE)netSend('shot',{a:+from.x.toFixed(2),b:+from.y.toFixed(2),c:+from.z.toFixed(2),d:+to.x.toFixed(2),e:+to.y.toFixed(2),f:+to.z.toFixed(2)});tracer(from,to);flash.position.copy(from);flash.visible=true;flashT=.05;
- if(hit){puff(to.x,to.y,to.z,0xd03030);$('hitm').classList.remove('on');void $('hitm').offsetWidth;$('hitm').classList.add('on');snd('hit');if(hit.isRemote)netSend('hit',{to:hit.id,by:myId,dmg:head?50:24});else damage(hit,head?50:24,me)}
- else puff(to.x,to.y,to.z);
- pitch=clamp(pitch-.006,-.35,1);yaw+=(Math.random()-.5)*.004;
+ S.ammo--;S.fireT=w.rate;aimT=1.4;au();snd('shot');
+ const sp=w.spread+(S.w==='shotgun'?0:Math.min(1,Math.hypot(P.vx,P.vz)/7)*.014*(S.w==='sniper'?3:1)+(P.ground?0:.02));
+ const ox=camera.position.x,oy=camera.position.y,oz=camera.position.z,from=muzzle(player).clone();
+ const dm=new Map();let firstTo=null;
+ for(let k=0;k<w.pellets;k++){
+  v2.copy(fwd);v2.x+=(Math.random()-.5)*sp*2;v2.y+=(Math.random()-.5)*sp*2;v2.z+=(Math.random()-.5)*sp*2;v2.normalize();
+  const dx=v2.x,dy=v2.y,dz=v2.z;
+  let tmax=obstacleT(ox,oy,oz,dx,dy,dz,150);const gt=dy<0?-oy/dy:1e9;if(gt<tmax)tmax=gt;
+  let hit=null,ht=tmax,head=false;
+  for(const b of others()){if(!b.alive)continue;const r=entT(b,ox,oy,oz,dx,dy,dz);if(r.t<ht){ht=r.t;hit=b;head=r.head}}
+  const to=new THREE.Vector3(ox+dx*ht,oy+dy*ht,oz+dz*ht);if(k===0)firstTo=to;
+  if(k<3)tracer(from,to);
+  if(hit){dm.set(hit,(dm.get(hit)||0)+(head?w.head:w.dmg));if(k<2)puff(to.x,to.y,to.z,0xd03030)}else if(k<2)puff(to.x,to.y,to.z);
+ }
+ if(ONLINE)netSend('shot',{a:+from.x.toFixed(2),b:+from.y.toFixed(2),c:+from.z.toFixed(2),d:+firstTo.x.toFixed(2),e:+firstTo.y.toFixed(2),f:+firstTo.z.toFixed(2)});
+ flash.position.copy(from);flash.visible=true;flashT=.05;
+ for(const[t,d]of dm){$('hitm').classList.remove('on');void $('hitm').offsetWidth;$('hitm').classList.add('on');snd('hit');
+  if(t.isRemote)netSend('hit',{to:t.id,by:myId,dmg:Math.round(d)});else damage(t,d,me)}
+ pitch=clamp(pitch-.006*(S.w==='sniper'?3:S.w==='shotgun'?2.5:1),-.35,1);yaw+=(Math.random()-.5)*.004;
  if(S.ammo<=0)reload();
 }
-function reload(){if(S.reload>0||S.ammo>=MAG||S.reserve<=0||!S.alive)return;S.reload=1.6;au();snd('reload')}
+function reload(){if(S.reload>0||S.ammo>=W[S.w].mag||S.reserve<=0||!S.alive)return;S.reload=W[S.w].reload;au();snd('reload')}
 function botShoot(b,t,d){
  const from=muzzle(b.g).clone();const ty=t.isMe?1.4+P.y:1.3;
  const ok=Math.random()<clamp(.6-d*.013,.1,.5);
@@ -377,7 +387,7 @@ function botShoot(b,t,d){
 function reviveBot(b){const q=farSpawn();b.x=q[0];b.z=q[1];b.hp=100;b.alive=true;b.g.rotation.x=0;b.g.position.y=0;b.target=null}
 function botThink(b,dt){
  const g=b.g;
- if(!b.alive){b.dead+=dt;g.rotation.x=-Math.min(1.5,b.dead*4);if(b.dead>3)g.position.y=-(b.dead-3)*1.2;if(b.dead>4.2)reviveBot(b);return}
+ if(!b.alive){b.dead+=dt;g.rotation.x=-Math.min(1.5,b.dead*4);if(b.dead>3)g.position.y=-(b.dead-3)*1.2;if(b.dead>4.2&&!BR)reviveBot(b);return}
  b.tt-=dt;if(b.tt<=0){b.tt=.5+Math.random()*.4;let best=null,bd=55;for(const e of[me,...bots]){if(e===b||!e.alive)continue;const d=Math.hypot(e.x-b.x,e.z-b.z);if(d<bd&&losClear(b,e)){bd=d;best=e}}b.target=best}
  let mvx=0,mvz=0,sp=0;const t=b.target;
  if(t&&t.alive){const dx=t.x-b.x,dz=t.z-b.z,d=Math.hypot(dx,dz)||1;b.face=Math.atan2(dx,dz);
@@ -385,8 +395,9 @@ function botThink(b,dt){
   if(d>20){mvx=nx;mvz=nz;sp=3.8}else if(d<9){mvx=-nx;mvz=-nz;sp=3.2}
   mvx+=-nz*st*.8;mvz+=nx*st*.8;if(sp===0)sp=2.2;
   b.shoot-=dt;if(b.shoot<=0&&d<44&&losClear(b,t)){b.shoot=.3+Math.random()*.5;botShoot(b,t,d)}
- }else{b.wt-=dt;const d=Math.hypot(b.wx-b.x,b.wz-b.z);if(b.wt<=0||d<2){b.wt=4+Math.random()*4;const a=Math.random()*6.283,r=Math.random()*(ISLAND-10);b.wx=Math.cos(a)*r;b.wz=Math.sin(a)*r}
+ }else{b.wt-=dt;const d=Math.hypot(b.wx-b.x,b.wz-b.z);if(b.wt<=0||d<2){b.wt=4+Math.random()*4;const a=Math.random()*6.283,r=Math.random()*(BR?Math.max(3,zoneR*.8):ISLAND-10);b.wx=Math.cos(a)*r;b.wz=Math.sin(a)*r}
   mvx=(b.wx-b.x)/(d||1);mvz=(b.wz-b.z)/(d||1);sp=3.2;b.face=Math.atan2(mvx,mvz)}
+ if(BR&&Math.hypot(b.x,b.z)>zoneR-2){mvx=-b.x;mvz=-b.z;sp=4.2}
  const l=Math.hypot(mvx,mvz)||1,k=Math.min(1,dt*8);b.vx+=(mvx/l*sp-b.vx)*k;b.vz+=(mvz/l*sp-b.vz)*k;
  b.x+=b.vx*dt;b.z+=b.vz*dt;
  for(const c of colliders){const dx=b.x-c.x,dz=b.z-c.z,d=Math.hypot(dx,dz),m=c.r+.45;if(d<m&&d>0){b.x=c.x+dx/d*m;b.z=c.z+dz/d*m}}
@@ -400,21 +411,25 @@ function animBot(b,dt){
 }
 function hudUpdate(){
  $('hpf').style.transform='scaleX('+S.hp/100+')';$('hpf').classList.toggle('low',S.hp<30);const ht=bn(Math.ceil(S.hp));if($('hpt').textContent!==ht)$('hpt').textContent=ht;
- const at=S.reload>0?'রিলোড হচ্ছে…':bn(S.ammo)+' / '+bn(S.reserve);if($('ammo').textContent!==at)$('ammo').textContent=at;
- const t=Math.max(0,Math.ceil(S.time)),mt=ONLINE?'অনলাইন · '+bn(remotes.size+1)+' জন':bn(String((t/60)|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));if($('mtime').textContent!==mt)$('mtime').textContent=mt;
- let sc;if(ONLINE){sc='ঘর '+roomCode+' · তুমি '+bn(S.kills)+[...remotes.values()].map(x=>' · '+x.name+' '+bn(x.kills)).join('')+' · লক্ষ্য '+bn(WIN_KILLS)}else{const top=bots.reduce((a,b)=>b.kills>a.kills?b:a,bots[0]);sc='তুমি '+bn(S.kills)+' · সেরা বট ('+top.name+') '+bn(top.kills)+' · লক্ষ্য '+bn(WIN_KILLS)}if($('score').textContent!==sc)$('score').textContent=sc;
+ const at=S.reload>0?'রিলোড হচ্ছে…':W[S.w].n+' '+bn(S.ammo)+' / '+bn(S.reserve);if($('ammo').textContent!==at)$('ammo').textContent=at;
+ const t=Math.max(0,Math.ceil(S.time)),mt=BR?'বেঁচে আছে '+bn(aliveCount())+' জন':ONLINE?'অনলাইন · '+bn(remotes.size+1)+' জন':bn(String((t/60)|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));if($('mtime').textContent!==mt)$('mtime').textContent=mt;
+ let sc;if(BR){sc='নিরাপদ এলাকা '+bn(Math.round(zoneR))+' মি · মারা '+bn(S.kills)}else if(ONLINE){sc='ঘর '+roomCode+' · তুমি '+bn(S.kills)+[...remotes.values()].map(x=>' · '+x.name+' '+bn(x.kills)).join('')+' · লক্ষ্য '+bn(WIN_KILLS)}else{const top=bots.reduce((a,b)=>b.kills>a.kills?b:a,bots[0]);sc='তুমি '+bn(S.kills)+' · সেরা বট ('+top.name+') '+bn(top.kills)+' · লক্ষ্য '+bn(WIN_KILLS)}if($('score').textContent!==sc)$('score').textContent=sc;
 }
-function endMatch(){
+function endMatch(rank){
  if(S.over)return;S.over=true;S.firing=false;try{document.exitPointerLock?.()}catch(e){}
- const all=[me,...others()].sort((a,b)=>b.kills-a.kills),win=all[0];
- $('endt').textContent=win===me?'তুমি জিতেছ!':win.name+' জিতেছে';
- $('endb').innerHTML='তুমি: '+bn(S.kills)+' মারা, '+bn(S.deaths)+' মরা<br>'+all.slice(0,4).map(e=>e.name+' '+bn(e.kills)).join(' · ');
+ if(BR){const win=[me,...others()].find(e=>e.alive);
+  $('endt').textContent=(rank===1&&S.alive)?'তুমিই চ্যাম্পিয়ন!':(win&&!win.isMe?win.name+' জিতেছে':'তুমি বাদ পড়েছ');
+  $('endb').textContent=(rank?'তোমার স্থান: '+bn(rank)+' · ':'')+'মারা: '+bn(S.kills)}
+ else{const all=[me,...others()].sort((a,b)=>b.kills-a.kills),win=all[0];
+  $('endt').textContent=win===me?'তুমি জিতেছ!':win.name+' জিতেছে';
+  $('endb').innerHTML='তুমি: '+bn(S.kills)+' মারা, '+bn(S.deaths)+' মরা<br>'+all.slice(0,4).map(e=>e.name+' '+bn(e.kills)).join(' · ')}
  $('end').classList.add('on');snd('end');
 }
 function resetMatch(){
- S.hp=100;S.alive=true;S.ammo=MAG;S.reserve=120;S.reload=0;S.kills=0;S.deaths=0;S.over=false;S.time=MATCH_T;
+ S.hp=100;S.alive=true;loadout();S.kills=0;S.deaths=0;S.over=false;S.time=MATCH_T;
  const q=farSpawn();P.x=q[0];P.z=q[1];P.vx=P.vz=0;
  bots.forEach(b=>{b.kills=0;reviveBot(b);b.g.visible=!ONLINE});$('end').classList.remove('on');$('dead').style.display='none';$('feed').innerHTML='';
+ brReset();
 }
 function gameUpdate(dt){
  if(!playing)return;
@@ -423,12 +438,13 @@ function gameUpdate(dt){
  for(const p of puffs){if(p.life>0){p.life-=dt;p.m.position.y+=p.vy*dt;p.m.scale.setScalar(1+(.35-p.life)*4);p.m.material.opacity=Math.max(0,p.life/.35)*.8;if(p.life<=0)p.m.visible=false}}
  aimT=Math.max(0,aimT-dt);
  if(!S.over){
-  if(!ONLINE){S.time-=dt;if(S.time<=0){S.time=0;endMatch()}}
+  if(!ONLINE&&!BR){S.time-=dt;if(S.time<=0){S.time=0;endMatch()}}
   S.fireT-=dt;
-  if(S.reload>0){S.reload-=dt;if(S.reload<=0){const n=Math.min(MAG-S.ammo,S.reserve);S.ammo+=n;S.reserve-=n}}
+  if(S.reload>0){S.reload-=dt;if(S.reload<=0){const n=Math.min(W[S.w].mag-S.ammo,S.reserve);S.ammo+=n;S.reserve-=n}}
   if(S.firing)fire();
   if(S.alive&&aimT>0){let d=yaw+Math.PI-P.face;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;P.face+=d*Math.min(1,dt*18);player.rotation.y=P.face}
-  if(!S.alive){S.respT-=dt;if(S.respT<=0){const q=farSpawn();P.x=q[0];P.z=q[1];P.vx=P.vz=0;S.hp=100;S.alive=true;S.ammo=MAG;S.reserve=120;S.reload=0;$('dead').style.display='none';$('vig').style.opacity=0}}
+  if(!S.alive&&!BR){S.respT-=dt;if(S.respT<=0){const q=farSpawn();P.x=q[0];P.z=q[1];P.vx=P.vz=0;S.hp=100;S.alive=true;loadout();$('dead').style.display='none';$('vig').style.opacity=0}}
+  if(BR)brUpdate(dt);
   if(!S.freeze&&!ONLINE)for(const b of bots)botThink(b,dt);
  }
  if(!ONLINE)for(const b of bots)animBot(b,dt);
@@ -441,7 +457,8 @@ const fe=()=>{S.firing=false;$('bFire').classList.remove('down')};$('bFire').add
 $('bReload').addEventListener('touchstart',e=>{e.preventDefault();reload()},{passive:false});
 canvas.addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement===canvas){au();S.firing=true}});
 addEventListener('mouseup',()=>{S.firing=false});
-addEventListener('keydown',e=>{if(e.code==='KeyR')reload()});
+addEventListener('keydown',e=>{if(e.code==='KeyR')reload();if(e.code==='KeyQ')cycleWeapon();const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(i>=0)switchTo(WORDER[i])});
+$('bSwap').addEventListener('touchstart',e=>{e.preventDefault();cycleWeapon()},{passive:false});
 $('again').onclick=()=>{if(ONLINE)netSend('reset',{});resetMatch()};
 
 /* ---------- online (Supabase Realtime) ---------- */
@@ -461,11 +478,12 @@ function onState(p){if(!p||p.i===myId)return;const r=getRemote(p.i,p.n);r.seen=p
 async function joinRoom(code,name){
  const mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
  sbc=mod.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:20}}});
- ch=sbc.channel('chardokhol-'+code,{config:{broadcast:{self:false},presence:{key:myId}}});
+ ch=sbc.channel('chardokhol-'+(BR?'br-':'dm-')+code,{config:{broadcast:{self:false},presence:{key:myId}}});
  ch.on('broadcast',{event:'st'},({payload})=>onState(payload))
   .on('broadcast',{event:'shot'},({payload:p})=>{if(!p)return;tracer(new THREE.Vector3(p.a,p.b,p.c),new THREE.Vector3(p.d,p.e,p.f));snd('shot',1/(1+Math.hypot(p.a-P.x,p.c-P.z)*.09))})
-  .on('broadcast',{event:'hit'},({payload:p})=>{if(!p||p.to!==myId||!S.alive||S.over)return;const r=remotes.get(p.by);damage(me,clamp(+p.dmg||0,0,60),{id:p.by,name:r?r.name:'কেউ',kills:0})})
+  .on('broadcast',{event:'hit'},({payload:p})=>{if(!p||p.to!==myId||!S.alive||S.over)return;const r=remotes.get(p.by);damage(me,clamp(+p.dmg||0,0,200),{id:p.by,name:r?r.name:'কেউ',kills:0})})
   .on('broadcast',{event:'dead'},({payload:p})=>{if(!p)return;if(p.by===myId){S.kills++;snd('kill');feed('তুমি → '+p.to)}else feed(p.bn+' → '+p.to)})
+  .on('broadcast',{event:'pick'},({payload:p})=>{const L=p&&loot.find(l=>l.id===p.id);if(L&&L.on)takeLoot(L,false)})
   .on('broadcast',{event:'reset'},()=>{if(ONLINE)resetMatch()})
   .on('presence',{event:'leave'},({key})=>dropRemote(key));
  await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('সংযোগ হয়নি')),12000);ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);res()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(to);rej(new Error(st))}})});
@@ -489,8 +507,58 @@ function netTick(dt){
   else{r.dead+=dt;g.rotation.x=-Math.min(1.5,r.dead*4)}
  }
  sendT-=dt;if(sendT<=0){sendT=1/6;netSend('st',{i:myId,n:myName,x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),f:+P.face.toFixed(2),a:S.alive?1:0,k:S.kills,d:S.deaths})}
- if(!S.over){let m=S.kills;for(const r of remotes.values())m=Math.max(m,r.kills);if(m>=WIN_KILLS)endMatch()}
+ if(!S.over){let m=S.kills;for(const r of remotes.values())m=Math.max(m,r.kills);if(!BR&&m>=WIN_KILLS)endMatch()}
 }
+
+/* ---------- weapons, loot, battle royale ---------- */
+const W={pistol:{n:'পিস্তল',dmg:18,head:36,rate:.3,mag:12,spread:.004,pellets:1,reload:1.1,res:36},
+ rifle:{n:'রাইফেল',dmg:24,head:50,rate:.11,mag:30,spread:.006,pellets:1,reload:1.6,res:90},
+ shotgun:{n:'শটগান',dmg:11,head:11,rate:.85,mag:6,spread:.05,pellets:8,reload:2.2,res:18},
+ sniper:{n:'স্নাইপার',dmg:85,head:150,rate:1.3,mag:5,spread:.0006,pellets:1,reload:2.4,res:10}};
+const WORDER=['pistol','rifle','shotgun','sniper'];
+S.w='rifle';S.inv={};
+function loadout(){S.inv={};if(BR){S.inv.pistol={ammo:12,reserve:24};S.w='pistol'}else{S.inv.rifle={ammo:30,reserve:120};S.inv.pistol={ammo:12,reserve:36};S.w='rifle'}
+ S.ammo=S.inv[S.w].ammo;S.reserve=S.inv[S.w].reserve;S.reload=0}
+function switchTo(w){if(!S.inv[w]||w===S.w)return;S.inv[S.w].ammo=S.ammo;S.inv[S.w].reserve=S.reserve;S.w=w;S.ammo=S.inv[w].ammo;S.reserve=S.inv[w].reserve;S.reload=0;toast(W[w].n)}
+function cycleWeapon(){const own=WORDER.filter(w=>S.inv[w]);if(own.length<2)return;switchTo(own[(own.indexOf(S.w)+1)%own.length])}
+function addWeapon(w){if(S.inv[w]){if(w===S.w)S.reserve+=W[w].res;else S.inv[w].reserve+=W[w].res}else{S.inv[w]={ammo:W[w].mag,reserve:W[w].res};switchTo(w)}}
+function addAmmo(){for(const w of WORDER){if(!S.inv[w])continue;const n=Math.ceil(W[w].res/2);if(w===S.w)S.reserve+=n;else S.inv[w].reserve+=n}}
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1800)}
+
+let BR=false,forceBR=false,zoneClock=0,zoneAcc=0,zoneR=ISLAND-4;
+const ZONE={id:'zone',name:'জোন',kills:0};
+const PH=[{h:30,s:25,to:46},{h:20,s:20,to:26},{h:15,s:20,to:10}];
+function zoneRadius(t){let cur=ISLAND-4;for(const p of PH){if(t<p.h)return cur;t-=p.h;if(t<p.s)return cur+(p.to-cur)*t/p.s;t-=p.s;cur=p.to}return cur}
+const zoneMesh=new THREE.Mesh(new THREE.CylinderGeometry(1,1,40,64,1,true),new THREE.MeshBasicMaterial({color:0xff3b2f,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false,fog:false}));zoneMesh.position.y=15;zoneMesh.visible=false;scene.add(zoneMesh);
+const lootGroup=new THREE.Group();scene.add(lootGroup);const loot=[];
+const seedOf=c=>[...String(c)].reduce((a,ch)=>(a*31+ch.charCodeAt(0))|0,7);
+function genLoot(seed){
+ while(lootGroup.children.length)lootGroup.remove(lootGroup.children[0]);loot.length=0;
+ const R2=rng(seed),types=['shotgun','shotgun','shotgun','shotgun','rifle','rifle','rifle','rifle','sniper','sniper','ammo','ammo','ammo','ammo','ammo','ammo','ammo','ammo','med','med','med','med','med','med'];
+ const cols={shotgun:0xff8a3c,rifle:0xffd23c,sniper:0xc86bff,ammo:0x6bd0ff,med:0x58e07a};
+ types.forEach((t,i)=>{let x,z,n=0;do{const a=R2()*6.283,d=6+R2()*52;x=Math.cos(a)*d;z=Math.sin(a)*d;n++}while(n<40&&colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+1.5));
+  const col=cols[t],m=new THREE.Group();
+  const bx=new THREE.Mesh(new THREE.BoxGeometry(.7,.5,.7),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.6}));bx.position.y=.6;m.add(bx);
+  const bm=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,7,6,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35,fog:false,depthWrite:false}));bm.position.y=3.5;m.add(bm);
+  m.position.set(x,0,z);lootGroup.add(m);loot.push({id:i,t,x,z,m,bx,on:true})});
+}
+function takeLoot(L,mine){L.on=false;L.m.visible=false;if(!mine)return;
+ if(L.t==='med'){S.hp=Math.min(100,S.hp+40);toast('+৪০ স্বাস্থ্য')}else if(L.t==='ammo'){addAmmo();toast('+ গুলি')}else{addWeapon(L.t);toast(W[L.t].n+' পেয়েছ')}
+ snd('kill');if(ONLINE)netSend('pick',{id:L.id})}
+function aliveCount(){return (S.alive?1:0)+others().filter(e=>e.alive).length}
+function brCheck(){if(S.over||zoneClock<3)return;const ao=others().filter(e=>e.alive).length;
+ if(!S.alive){if(!ONLINE)endMatch(ao+1);else if(ao<=1)endMatch(ao+1);return}
+ if(ao===0&&(!ONLINE||remotes.size>0))endMatch(1)}
+function brUpdate(dt){
+ zoneClock+=dt;zoneR=zoneRadius(zoneClock);zoneMesh.scale.set(zoneR,1,zoneR);
+ zoneAcc+=dt;if(zoneAcc>=1){zoneAcc-=1;const dm=2+Math.min(4,(zoneClock/40)|0)*1.5;
+  if(S.alive&&Math.hypot(P.x,P.z)>zoneR){damage(me,dm,ZONE);$('vig').style.opacity=.5;setTimeout(()=>{$('vig').style.opacity=0},400)}
+  if(!ONLINE)for(const b of bots)if(b.alive&&Math.hypot(b.x,b.z)>zoneR)damage(b,dm,ZONE)}
+ for(const L of loot){if(!L.on)continue;L.bx.rotation.y+=dt*2;L.bx.position.y=.6+Math.sin(T*2+L.id)*.12;
+  if(S.alive&&P.y<1.5&&Math.hypot(P.x-L.x,P.z-L.z)<1.7)takeLoot(L,true)}
+ brCheck();
+}
+function brReset(){zoneClock=0;zoneAcc=0;zoneR=ISLAND-4;zoneMesh.visible=BR;lootGroup.visible=BR;if(BR)genLoot(ONLINE?seedOf(roomCode):(Math.random()*1e9|0));$('dead').textContent=BR?'বাদ পড়েছ':'তুমি মারা গেছ'}
 let last=performance.now();
 function frame(now){
  requestAnimationFrame(frame);
@@ -505,17 +573,18 @@ function frame(now){
   fpsAcc=0;fpsN=0}
 }
 requestAnimationFrame(frame);
-$('go').onclick=()=>{au();resetMatch();$('title').classList.remove('on');playing=true;document.body.classList.add('play');$('hint').textContent=IS_TOUCH?'':'ক্লিক করে মাউস ধরুন · W A S D · Space';tuned=false;tuneT=0;try{document.documentElement.requestFullscreen?.()}catch(e){}};
+$('go').onclick=()=>{if(!ONLINE&&!forceBR)BR=false;forceBR=false;au();resetMatch();$('title').classList.remove('on');playing=true;document.body.classList.add('play');$('hint').textContent=IS_TOUCH?'':'ক্লিক করে মাউস ধরুন · W A S D · Space';tuned=false;tuneT=0;try{document.documentElement.requestFullscreen?.()}catch(e){}};
+$('goBR').onclick=()=>{BR=true;forceBR=true;$('go').onclick()};
 $('goOnline').onclick=()=>{$('title').classList.remove('on');$('onl').classList.add('on');try{$('oname').value=localStorage.getItem('cd_name')||''}catch(e){}};
 $('oback').onclick=()=>{$('onl').classList.remove('on');$('title').classList.add('on')};
 $('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'যোদ্ধা').slice(0,12),code=($('ocode').value.trim().replace(/[^0-9A-Za-z]/g,'')||'').slice(0,6);
  if(!code){$('omsg').textContent='ঘরের কোড দিন (যেমন 1234)';return}
  $('omsg').textContent='সংযোগ হচ্ছে…';$('ojoin').disabled=true;
- try{try{localStorage.setItem('cd_name',name)}catch(e){}await joinRoom(code,name);$('omsg').textContent='';$('onl').classList.remove('on');$('go').onclick()}
+ try{try{localStorage.setItem('cd_name',name)}catch(e){}BR=$('omode').value==='br';await joinRoom(code,name);$('omsg').textContent='';$('onl').classList.remove('on');$('go').onclick()}
  catch(e){$('omsg').textContent='ঢোকা যায়নি: '+(e&&e.message||e)}
  $('ojoin').disabled=false};
 $('load').classList.remove('on');$('title').classList.add('on');
-window.__game={S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
+window.__game={setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
 }catch(e){$('load').classList.remove('on');$('err').classList.add('on');$('errm').textContent=String(e&&e.message||e);console.error(e)}
 </script>
 </body>
