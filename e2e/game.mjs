@@ -1,0 +1,26 @@
+import { chromium } from 'playwright';
+import fs from 'fs';
+fs.mkdirSync('out',{recursive:true});
+const b = await chromium.launch({ args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport:{width:844,height:390}, deviceScaleFactor:1 });
+const p = await ctx.newPage(); const errs=[];
+p.on('pageerror',e=>errs.push('PAGEERR '+e.message)); p.on('console',m=>{ if(m.type()==='error') errs.push('CONSOLE '+m.text()); });
+await p.goto('http://localhost:4173/game/');
+try { await p.waitForSelector('#title.on',{timeout:45000}); console.log('PASS title shown'); } catch(e){ console.log('FAIL title', errs.join('|')); await p.screenshot({path:'out/fail.png'}); process.exit(1); }
+await p.waitForTimeout(1500); await p.screenshot({path:'out/1-title.png'});
+await p.click('#go'); await p.waitForTimeout(1500);
+await p.screenshot({path:'out/2-start.png'});
+const s0 = await p.evaluate(()=>({x:__game.P.x,z:__game.P.z}));
+await p.keyboard.down('KeyW'); await p.waitForTimeout(1800); await p.keyboard.up('KeyW');
+await p.screenshot({path:'out/3-walk.png'});
+const s1 = await p.evaluate(()=>({x:__game.P.x,z:__game.P.z}));
+console.log('moved', JSON.stringify(s0), '->', JSON.stringify(s1));
+console.log(Math.hypot(s1.x-s0.x,s1.z-s0.z)>3 ? 'PASS walk' : 'FAIL walk');
+await p.evaluate(()=>{__game.yaw=2.2}); await p.keyboard.down('KeyD'); await p.keyboard.down('ShiftLeft'); await p.waitForTimeout(2500); await p.keyboard.up('KeyD'); await p.keyboard.up('ShiftLeft');
+await p.keyboard.press('Space'); await p.waitForTimeout(250);
+await p.screenshot({path:'out/4-run-jump.png'});
+const fps = await p.evaluate(()=>document.getElementById('fps').textContent);
+console.log('fps(software GL)', fps);
+console.log('ERRORS', JSON.stringify(errs));
+console.log(errs.length ? 'FAIL errors' : 'PASS no errors');
+await b.close(); process.exit(0);
