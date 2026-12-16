@@ -1995,7 +1995,7 @@ export default function App() {
               <p className="text-[#D4AF37] font-semibold">{familyLabel}</p>
             </div>
             {myProfileId && <button onClick={() => setShowMyAccount(true)} className="p-1 rounded-lg hover:bg-white/10 text-[#D4AF37]" title="আমার প্রোফাইল" aria-label="আমার প্রোফাইল"><Settings className="w-3.5 h-3.5" /></button>}
-            <a href="./game/" className="p-1 rounded-lg hover:bg-white/10 text-sm leading-none" title="আখড়া — খেলা" aria-label="আখড়া খেলা">🥊</a>
+            <a href="./game/" className="p-1 rounded-lg hover:bg-white/10 text-sm leading-none" title="চর দখল — খেলা" aria-label="চর দখল খেলা">🎮</a>
             <button onClick={handleSignOut} className="p-1 rounded-lg hover:bg-red-500/10 text-red-400" title="লগআউট">
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -2026,7 +2026,7 @@ export default function App() {
             <div className="pt-4 border-t border-white/10">
               <p className="text-xs font-bold px-4 py-2 text-[#D4AF37]">{currentUser?.name}</p>
               {myProfileId && <button onClick={() => { setShowMyAccount(true); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">👤 আমার প্রোফাইল</button>}
-              <a href="./game/" className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">🥊 আখড়া (খেলা)</a>
+              <a href="./game/" className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">🎮 চর দখল (খেলা)</a>
               <button onClick={() => { setThemeMode(isDark ? 'light' : 'dark'); setMobileMenuOpen(false); }} className="w-full text-left px-4 py-2 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2">
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />} থিম পরিবর্তন
               </button>
