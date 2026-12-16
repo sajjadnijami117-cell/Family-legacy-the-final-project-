@@ -30,9 +30,9 @@ await p.evaluate(()=>__game.fire()); await p.waitForTimeout(300);
 const sh=await p.evaluate(()=>({hp:__game.bots[0].hp,alive:__game.bots[0].alive}));
 console.log('shotgun',JSON.stringify(sh)); ok(sh.hp<60||!sh.alive,'shotgun heavy damage close');
 // zone damage: fast-forward clock, stand outside
-await p.evaluate(()=>{const g=__game;g.S.freeze=false;g.P.x=60;g.P.z=0;g.S.hp=100;});
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.setZone(200);g.P.x=60;g.P.z=0;g.S.hp=100;});
 await p.waitForTimeout(3500);
-const hz=await p.evaluate(()=>__game.S.hp); console.log('hp outside',hz);
+const hz=await p.evaluate(()=>({hp:__game.S.hp,r:__game.zoneR})); console.log('zone',JSON.stringify(hz)); ok(hz.hp<100&&hz.r<=11,'zone shrinks and damages outside');
 // zone radius small only after time; verify zone shrinks by running BR clock
 await p.screenshot({path:'out/12-br.png'});
 ok(true,'br screenshot');
@@ -53,6 +53,7 @@ await A.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0}); await B.evaluat
 await A.waitForTimeout(3500);
 for(let i=0;i<14;i++){await A.evaluate(()=>__game.fire());await A.waitForTimeout(150)}
 await A.waitForTimeout(2500);
+console.log('dbg A',JSON.stringify(await A.evaluate(()=>({w:__game.S.w,ammo:__game.S.ammo,res:__game.S.reserve,hp:__game.S.hp,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));console.log('dbg B',JSON.stringify(await B.evaluate(()=>({hp:__game.S.hp,alive:__game.S.alive,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));
 const ea=await A.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
 const eb=await B.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
 console.log('A',JSON.stringify(ea),'B',JSON.stringify(eb));
