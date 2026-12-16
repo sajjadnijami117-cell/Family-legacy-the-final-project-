@@ -69,9 +69,9 @@ let pr=Math.min(devicePixelRatio||1,IS_TOUCH?1.5:2);
 renderer.setPixelRatio(pr);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(new THREE.Color('#f2b27a'),40,210);
+scene.fog=new THREE.Fog(new THREE.Color('#f5c08a'),70,260);
 const camera=new THREE.PerspectiveCamera(60,1,.1,400);
 
 /* sky dome */
@@ -84,8 +84,8 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(300,24,16),new THREE.ShaderMat
   c+=vec3(1.,.72,.38)*pow(s,24.)*.55+vec3(1.,.95,.75)*pow(s,700.)*2.;
   gl_FragColor=vec4(c,1.);}`}));
 sky.renderOrder=-1;scene.add(sky);
-scene.add(new THREE.HemisphereLight(0xffd9b0,0x3b4a2c,.9));
-const sun=new THREE.DirectionalLight(0xffc98a,2.3);
+scene.add(new THREE.HemisphereLight(0xffe6c8,0x8a8f5a,2.1));
+const sun=new THREE.DirectionalLight(0xffd7a0,2.6);
 const SUNDIR=new THREE.Vector3(-.55,.42,-.8).normalize();
 sun.castShadow=true;sun.shadow.mapSize.set(IS_TOUCH?1024:2048,IS_TOUCH?1024:2048);
 {const s=sun.shadow.camera;s.left=-34;s.right=34;s.top=34;s.bottom=-34;s.near=1;s.far=160}
@@ -96,20 +96,20 @@ scene.add(sun,sun.target);
 const ISLAND=74;
 const colliders=[];
 const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.95,metalness:0},o));
-const mat={wall:M('#b98a5a'),wall2:M('#8f6a43'),tin:M('#7f93a0',{roughness:.5,metalness:.35}),tin2:M('#a0624a',{roughness:.55,metalness:.3}),
- wood:M('#6b4a2a'),dark:M('#2a1c12'),leaf:M('#3f8a3a'),leaf2:M('#5aa045'),trunk:M('#7a5a35'),straw:M('#d8b565'),crate:M('#8a6232'),
- skin:M('#c58c5a'),shirt:M('#c0392b'),pants:M('#27384d'),band:M('#f1c40f'),gun:M('#2b2f33'),gunw:M('#6b4528'),shoe:M('#231a14'),hair:M('#15110e'),eye:M('#111')};
+const mat={wall:M('#d9a96c'),wall2:M('#c08f55'),tin:M('#9fb3c0',{roughness:.5,metalness:.35}),tin2:M('#c4725a',{roughness:.55,metalness:.3}),
+ wood:M('#8a6338'),dark:M('#2a1c12'),leaf:M('#4fa03f'),leaf2:M('#72b84e'),trunk:M('#9a7545'),straw:M('#d8b565'),crate:M('#b07d3e'),
+ skin:M('#c58c5a'),shirt:M('#d6402f'),pants:M('#3d5a80'),band:M('#f1c40f'),gun:M('#2b2f33'),gunw:M('#6b4528'),shoe:M('#231a14'),hair:M('#15110e'),eye:M('#111')};
 const world=new THREE.Group();scene.add(world);
 
 { // ground
  const g=new THREE.CircleGeometry(ISLAND,72);g.rotateX(-Math.PI/2);
  const pos=g.attributes.position,col=new Float32Array(pos.count*3);
- const c1=new THREE.Color('#6f9a3f'),c2=new THREE.Color('#8aa84a'),sand=new THREE.Color('#d8bf8a'),t=new THREE.Color();
+ const c1=new THREE.Color('#78ad45'),c2=new THREE.Color('#9dbf54'),sand=new THREE.Color('#d8bf8a'),t=new THREE.Color();
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),d=Math.hypot(x,z)/ISLAND;
   t.copy(c1).lerp(c2,Math.sin(x*.21)*Math.cos(z*.17)*.5+.5).lerp(sand,clamp((d-.84)/.14,0,1));col.set([t.r,t.g,t.b],i*3)}
  g.setAttribute('color',new THREE.BufferAttribute(col,3));
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));m.receiveShadow=true;world.add(m);
- const road=new THREE.Mesh(new THREE.PlaneGeometry(6,140),new THREE.MeshStandardMaterial({color:'#a58558',roughness:1}));
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(6,140),new THREE.MeshStandardMaterial({color:'#c0a06a',roughness:1}));
  road.rotation.set(-Math.PI/2,0,.35,'XYZ');road.position.y=.02;road.receiveShadow=true;world.add(road);
  const sl=new THREE.Mesh(new THREE.CylinderGeometry(ISLAND,ISLAND+10,3,72,1,true),M('#8b6f45',{side:THREE.DoubleSide}));sl.position.y=-1.5;world.add(sl);
 }
@@ -245,7 +245,7 @@ function update(dt){
  if(!P.ground){u.legL.rotation.x=-.5;u.legR.rotation.x=.4}
  player.position.set(P.x,P.y,P.z);player.rotation.y=P.face;
  ring.material.opacity=.35+Math.sin(T*3)*.15;ring.visible=T<25;
- const dist=4.6-pitch*1.2,h=1.7+pitch*3.2,cs=Math.sin(yaw),cc=Math.cos(yaw);
+ const dist=6.4-pitch*1.4,h=2.2+pitch*3.6,cs=Math.sin(yaw),cc=Math.cos(yaw);
  camTgt.set(P.x+cc*.7,P.y+1.5,P.z-cs*.7);
  want.set(P.x+cs*dist+cc*.9,Math.max(.6,P.y+h),P.z+cc*dist-cs*.9);
  camPos.lerp(want,Math.min(1,dt*14));camera.position.copy(camPos);camera.lookAt(camTgt);
