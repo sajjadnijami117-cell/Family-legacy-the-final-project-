@@ -12,7 +12,8 @@ ok(await p.evaluate(()=>__game.S.w==='rifle'&&!__game.BR),'DM starts with rifle'
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=2;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
 await p.keyboard.press('Digit1'); await p.waitForTimeout(900);
 ok(await p.evaluate(()=>__game.S.w==='pistol'),'switch to pistol');
-await p.evaluate(()=>__game.fire()); await p.waitForTimeout(200);
+await p.evaluate(()=>{const g=__game;g.bots[0].y=0;g.bots[0].hp=100;g.S.fireT=0;g.fire()}); await p.waitForTimeout(300);
+console.log('pistol hp',await p.evaluate(()=>__game.bots[0].hp));
 ok(await p.evaluate(()=>__game.bots[0].hp)===82,'pistol damage 18');
 // ---- phase B: fist, grenade, crouch, scope
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=8.6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});

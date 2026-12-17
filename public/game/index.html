@@ -95,6 +95,7 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 #shopl{display:flex;flex-wrap:wrap;justify-content:center;max-width:760px;max-height:54vh;overflow:auto}#shopl h3{width:100%;margin:6px 0 0;color:var(--gold2);font-size:16px}
 .it{display:flex;align-items:center;gap:8px;font-size:14px!important;padding:7px 14px!important}.it i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;display:inline-block}
 .sl{display:block;margin:9px;font-weight:700;font-size:17px}.sl input[type=range]{width:min(60vw,260px);vertical-align:middle}.sl input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+@media(max-height:460px){#title .btn{padding:6px 22px;font-size:15px;margin:3px}#title h1{font-size:clamp(28px,8vh,40px);margin:0}#title .sub{margin:2px 0;font-size:13px}#title .help{font-size:11px;margin-top:4px}}
 #omsg{min-height:20px;margin-top:8px;color:#ffb4a8;font-size:13px}
 </style>
 </head>
@@ -114,7 +115,7 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
   <h1>চর দখল</h1>
   <div class="sub" id="coinsT"></div>
   <div class="sub">ডেথম্যাচ: আগে ১০ জন মারলে জয় · ব্যাটল রয়্যাল: শেষ জন টিকলে জয়</div>
-  <button class="btn" id="go">ডেথম্যাচ (বটের সাথে)</button><button class="btn" id="goBR">ব্যাটল রয়্যাল (বটের সাথে)</button><button class="btn alt" id="goOnline">অনলাইনে বন্ধুদের সাথে</button><button class="btn alt" id="shopBtn">🪙 দোকান</button><button class="btn alt" id="setBtn">⚙ সেটিংস</button>
+  <button class="btn" id="go">ডেথম্যাচ (বটের সাথে)</button><button class="btn" id="goBR">ব্যাটল রয়্যাল (বটের সাথে)</button><button class="btn alt" id="goOnline">অনলাইনে বন্ধুদের সাথে</button><div><button class="btn alt" id="shopBtn">🪙 দোকান</button><button class="btn alt" id="setBtn">⚙ সেটিংস</button></div>
   <div class="help">ফোন: বাঁয়ে জয়স্টিক দিয়ে চলুন, ডান দিকে আঙুল টেনে চারদিক দেখুন, ডানে 🔫 গুলি, ⬆ লাফ, ↻ রিলোড।<br>কম্পিউটার: W A S D চলা · মাউস (ক্লিক করে) ঘোরা · Space লাফ · Shift দৌড় · বাম ক্লিক গুলি · R রিলোড · ১-৪ / Q অস্ত্র বদল · ব্যাটল রয়্যাল: ঝকঝকে বাক্স থেকে অস্ত্র, গুলি, ওষুধ কুড়ান; লাল সীমার বাইরে গেলে ক্ষতি</div>
   <a class="link" href="../">← পরিবারের সাইটে ফিরুন</a>
 </div>
