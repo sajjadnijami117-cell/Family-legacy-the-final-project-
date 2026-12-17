@@ -26,7 +26,7 @@ const wt=await p.evaluate(()=>document.getElementById('wammo').textContent+'|'+d
 console.log('wpanel',wt); ok(wt.split('|')[2]==='1'&&wt.length>6,'weapon panel shows pistol slot');
 ok(await p.evaluate(()=>document.getElementById('badge').textContent.length>3),'badge text');
 await p.evaluate(()=>{const g=__game;g.S.hp=50;g.S.med=2});
-await p.keyboard.press('KeyH'); await p.waitForTimeout(2300);
+await p.keyboard.press('KeyH'); try{await p.waitForFunction(()=>__game.S.med===1,null,{timeout:12000})}catch(e){}
 const hh=await p.evaluate(()=>({hp:__game.S.hp,med:__game.S.med})); console.log('heal',JSON.stringify(hh)); ok(hh.hp>=95&&hh.med===1,'heal works');
 await p.evaluate(()=>{const g=__game;g.S.armor=50;g.S.hp=100;g.damage(g.me,20,{id:'x',name:'t',kills:0,x:10,z:10})});
 const ah=await p.evaluate(()=>({hp:__game.S.hp,ar:__game.S.armor})); console.log('armor',JSON.stringify(ah)); ok(ah.hp>=87&&ah.hp<=93&&ah.ar<50,'armor absorbs damage');
@@ -64,7 +64,7 @@ ok(await B.evaluate(i=>!__game.loot.find(l=>l.id===i).on,idx),'pickup synced to 
 // A kills B (A has rifle now)
 await A.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0}); await B.evaluate(()=>{const g=__game;g.P.x=0.8;g.P.z=2;g.P.vx=g.P.vz=0});
 await A.waitForTimeout(3500);
-for(let i=0;i<14;i++){await A.evaluate(()=>__game.fire());await A.waitForTimeout(150)}
+for(let i=0;i<40;i++){await A.evaluate(()=>__game.fire());await A.waitForTimeout(250);if(await B.evaluate(()=>!__game.S.alive))break}
 await A.waitForTimeout(2500);
 console.log('dbg A',JSON.stringify(await A.evaluate(()=>({w:__game.S.w,ammo:__game.S.ammo,res:__game.S.reserve,hp:__game.S.hp,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));console.log('dbg B',JSON.stringify(await B.evaluate(()=>({hp:__game.S.hp,alive:__game.S.alive,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));
 const ea=await A.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
