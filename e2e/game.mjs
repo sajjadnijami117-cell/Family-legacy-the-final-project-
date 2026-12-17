@@ -50,9 +50,9 @@ await p.screenshot({path:'out/10-hud.png'});
 const mm=await p.evaluate(()=>{const c=document.getElementById('mm');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i+3]>0&&(d[i]>150||d[i+1]>120))n++;return n});
 ok(mm>200,'minimap drawn ('+mm+')');
 const wt=await p.evaluate(()=>document.getElementById('wammo').textContent+'|'+document.getElementById('wname').textContent+'|'+document.querySelectorAll('.ws').length);
-console.log('wpanel',wt); ok(wt.split('|')[2]==='1'&&wt.length>6,'weapon panel shows pistol slot');
+console.log('wpanel',wt); ok(wt.split('|')[2]==='2'&&wt.length>6,'weapon panel shows pistol+fist slots');
 ok(await p.evaluate(()=>document.getElementById('badge').textContent.length>3),'badge text');
-await p.evaluate(()=>{const g=__game;g.S.hp=50;g.S.med=2});
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.S.hp=50;g.S.med=2});
 await p.keyboard.press('KeyH'); try{await p.waitForFunction(()=>__game.S.med===1,null,{timeout:12000})}catch(e){}
 const hh=await p.evaluate(()=>({hp:__game.S.hp,med:__game.S.med})); console.log('heal',JSON.stringify(hh)); ok(hh.hp>=95&&hh.med===1,'heal works');
 await p.evaluate(()=>{const g=__game;g.S.armor=50;g.S.hp=100;g.damage(g.me,20,{id:'x',name:'t',kills:0,x:10,z:10})});
@@ -84,7 +84,7 @@ ok(await join(A,'আ'),'A joined BR'); ok(await join(B,'বি'),'B joined BR');
 ok(await A.evaluate(()=>__game.BR&&__game.loot.length===32),'A BR loot');
 const same=await Promise.all([A,B].map(x=>x.evaluate(()=>__game.loot.map(l=>l.t+Math.round(l.x)).join(','))));
 ok(same[0]===same[1],'loot layout identical on both');
-await A.evaluate(()=>{__game.S.fireT=0;__game.throwGren()});
+await A.evaluate(()=>{__game.S.gren=2;__game.S.fireT=0;__game.throwGren()});
 try{await B.waitForFunction(()=>__game.gl.length>=1||false,null,{timeout:8000})}catch(e){}
 ok(await B.evaluate(()=>__game.gl.length>=1),'B sees A grenade');
 await A.waitForTimeout(4000);
