@@ -17,7 +17,20 @@ ok(await p.evaluate(()=>__game.bots[0].hp)===82,'pistol damage 18');
 // ---- offline battle royale
 p=await mk('BR'); await p.click('#goBR'); await p.waitForTimeout(1200);
 const st=await p.evaluate(()=>({br:__game.BR,w:__game.S.w,loot:__game.loot.length,vis:__game.loot.filter(l=>l.on).length}));
-console.log(JSON.stringify(st)); ok(st.br&&st.w==='pistol'&&st.loot===24,'BR started: pistol + 24 loot');
+console.log(JSON.stringify(st)); ok(st.br&&st.w==='pistol'&&st.loot===28,'BR started: pistol + 24 loot');
+// ---- HUD v2 checks
+await p.screenshot({path:'out/10-hud.png'});
+const mm=await p.evaluate(()=>{const c=document.getElementById('mm');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i+3]>0&&(d[i]>150||d[i+1]>120))n++;return n});
+ok(mm>200,'minimap drawn ('+mm+')');
+const wt=await p.evaluate(()=>document.getElementById('wammo').textContent+'|'+document.getElementById('wname').textContent+'|'+document.querySelectorAll('.ws').length);
+console.log('wpanel',wt); ok(wt.split('|')[2]==='1'&&wt.length>6,'weapon panel shows pistol slot');
+ok(await p.evaluate(()=>document.getElementById('badge').textContent.length>3),'badge text');
+await p.evaluate(()=>{const g=__game;g.S.hp=50;g.S.med=2});
+await p.keyboard.press('KeyH'); await p.waitForTimeout(2300);
+const hh=await p.evaluate(()=>({hp:__game.S.hp,med:__game.S.med})); console.log('heal',JSON.stringify(hh)); ok(hh.hp>=95&&hh.med===1,'heal works');
+await p.evaluate(()=>{const g=__game;g.S.armor=50;g.S.hp=100;g.damage(g.me,20,{id:'x',name:'t',kills:0,x:10,z:10})});
+const ah=await p.evaluate(()=>({hp:__game.S.hp,ar:__game.S.armor})); console.log('armor',JSON.stringify(ah)); ok(ah.hp>=87&&ah.hp<=93&&ah.ar<50,'armor absorbs damage');
+await p.screenshot({path:'out/10b-hud-hit.png'});
 // teleport onto a shotgun
 await p.evaluate(()=>{const g=__game;const L=g.loot.find(l=>l.t==='shotgun');g.S.freeze=true;g.P.x=L.x;g.P.z=L.z});
 await p.waitForTimeout(500);
@@ -41,7 +54,7 @@ const A=await mk('A'),B=await mk('B'); const code=String(Math.floor(100000+Math.
 async function join(pg,name){await pg.click('#goOnline');await pg.selectOption('#omode','br');await pg.fill('#oname',name);await pg.fill('#ocode',code);await pg.click('#ojoin');
   try{await pg.waitForFunction(()=>window.__game&&__game.playing&&__game.ONLINE,null,{timeout:30000});return true}catch(e){console.log('joinmsg',await pg.textContent('#omsg'));return false}}
 ok(await join(A,'আ'),'A joined BR'); ok(await join(B,'বি'),'B joined BR'); await A.waitForTimeout(2500);
-ok(await A.evaluate(()=>__game.BR&&__game.loot.length===24),'A BR loot');
+ok(await A.evaluate(()=>__game.BR&&__game.loot.length===28),'A BR loot');
 const same=await Promise.all([A,B].map(x=>x.evaluate(()=>__game.loot.map(l=>l.t+Math.round(l.x)).join(','))));
 ok(same[0]===same[1],'loot layout identical on both');
 // A picks a med loot; B should see it gone
