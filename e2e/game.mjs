@@ -42,14 +42,14 @@ ok(sc.fov<25&&sc.disp==='block','sniper scope zoom + overlay');
 await p.screenshot({path:'out/09-scope.png'});
 await p.evaluate(()=>{__game.setADS(false);__game.toggleCrouch()});
 // ---- phase C: big map, hills, tower
-const hh2=await p.evaluate(()=>{const g=__game;const h=g.groundY(-62,-50);const t=g.terrainT(-100,1.5,-50,1,0,0,100);const f0=g.floorAt(-45,-45,0),f1=g.floorAt(-45,-45,5);return {h,t,f0,f1}});
+const hh2=await p.evaluate(()=>{const g=__game;const h=g.groundY(-62,-50);const t=g.terrainT(-100,1.5,-50,1,0,0,100);const gy=g.groundY(-30,-72),f0=g.floorAt(-30,-72,gy),f1=g.floorAt(-30,-72,gy+5);return {h,t,f0,f1}});
 console.log('terrain',JSON.stringify(hh2));
 ok(hh2.h>5,'hill height '+hh2.h.toFixed(1)); ok(hh2.t<60,'hill blocks bullets t='+hh2.t.toFixed(1)); ok(hh2.f1-hh2.f0>3.5&&hh2.f0<.5,'tower deck only reachable from above/ramp');
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=-62;g.P.z=-40;g.P.y=20;g.yaw=0;g.pitch=.2});
 await p.waitForTimeout(2500);
 const onh=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(__game.P.x,__game.P.z)}));ok(Math.abs(onh.y-onh.g)<.2&&onh.y>2,'player stands on hill y='+onh.y.toFixed(1));
 await p.screenshot({path:'out/20-hill.png'});
-await p.evaluate(()=>{const g=__game;g.P.x=-45;g.P.z=-45;g.P.y=12;g.yaw=1.2});
+await p.evaluate(()=>{const g=__game;g.P.x=-30;g.P.z=-72;g.P.y=14;g.yaw=1.2});
 await p.waitForTimeout(2500);
 const tw=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(-45,-45)}));ok(tw.y-tw.g>3.8,'player lands on tower deck +'+(tw.y-tw.g).toFixed(1));
 await p.screenshot({path:'out/21-tower.png'});
