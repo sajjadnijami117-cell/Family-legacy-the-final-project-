@@ -14,10 +14,37 @@ await p.keyboard.press('Digit1'); await p.waitForTimeout(900);
 ok(await p.evaluate(()=>__game.S.w==='pistol'),'switch to pistol');
 await p.evaluate(()=>__game.fire()); await p.waitForTimeout(200);
 ok(await p.evaluate(()=>__game.bots[0].hp)===82,'pistol damage 18');
+// ---- phase B: fist, grenade, crouch, scope
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=8.6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
+await p.keyboard.press('Digit5'); await p.waitForTimeout(900);
+ok(await p.evaluate(()=>__game.S.w==='fist'),'switch to fist');
+await p.evaluate(()=>__game.fire()); await p.waitForTimeout(300);
+ok(await p.evaluate(()=>__game.bots[0].hp)===75,'fist damage 25');
+await p.evaluate(()=>{const g=__game;g.bots[0].hp=100;g.bots[0].x=0.8;g.bots[0].z=2});
+await p.evaluate(()=>{__game.S.fireT=0;__game.fire()}); await p.waitForTimeout(300);
+ok(await p.evaluate(()=>__game.bots[0].hp)===100,'fist has short reach');
+await p.evaluate(()=>{const g=__game;g.bots[0].x=-20;g.bots[0].z=-20;g.bots[0].hp=100;g.S.gren=2;g.throwGren()});
+const g1=await p.evaluate(()=>({n:__game.gl.length,g:__game.S.gren})); ok(g1.n===1&&g1.g===1,'grenade thrown');
+await p.evaluate(()=>{const g=__game,b=g.bots[0],q=g.gl[0];q.x=b.x;q.z=b.z;q.y=.3;q.vx=q.vy=q.vz=0;q.t=.1});
+await p.waitForTimeout(2500);
+const gb=await p.evaluate(()=>({hp:__game.bots[0].hp,alive:__game.bots[0].alive,n:__game.gl.length}));console.log('boom',JSON.stringify(gb));
+ok(gb.n===0&&(!gb.alive||gb.hp<=10),'grenade explodes and kills');
+await p.keyboard.press('KeyC');
+try{await p.waitForFunction(()=>__game.P.cr>.9,null,{timeout:12000})}catch(e){}
+ok(await p.evaluate(()=>__game.P.cr>.9),'crouch');
+await p.evaluate(()=>{const g=__game;g.S.inv.sniper={ammo:5,reserve:10};g.setADS(false)});
+await p.keyboard.press('Digit4'); await p.waitForTimeout(600);
+await p.evaluate(()=>__game.setADS(true));
+try{await p.waitForFunction(()=>__game.P.adsT>.9,null,{timeout:12000})}catch(e){}
+await p.waitForTimeout(500);
+const sc=await p.evaluate(()=>({fov:__game.camera.fov,disp:getComputedStyle(document.getElementById('scope')).display,vis:__game.P.adsT}));console.log('scope',JSON.stringify(sc));
+ok(sc.fov<25&&sc.disp==='block','sniper scope zoom + overlay');
+await p.screenshot({path:'out/09-scope.png'});
+await p.evaluate(()=>{__game.setADS(false);__game.toggleCrouch()});
 // ---- offline battle royale
 p=await mk('BR'); await p.click('#goBR'); await p.waitForTimeout(1200);
 const st=await p.evaluate(()=>({br:__game.BR,w:__game.S.w,loot:__game.loot.length,vis:__game.loot.filter(l=>l.on).length}));
-console.log(JSON.stringify(st)); ok(st.br&&st.w==='pistol'&&st.loot===28,'BR started: pistol + 24 loot');
+console.log(JSON.stringify(st)); ok(st.br&&st.w==='pistol'&&st.loot===32,'BR started: pistol + 24 loot');
 // ---- HUD v2 checks
 await p.screenshot({path:'out/10-hud.png'});
 const mm=await p.evaluate(()=>{const c=document.getElementById('mm');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i+3]>0&&(d[i]>150||d[i+1]>120))n++;return n});
@@ -54,9 +81,13 @@ const A=await mk('A'),B=await mk('B'); const code=String(Math.floor(100000+Math.
 async function join(pg,name){await pg.click('#goOnline');await pg.selectOption('#omode','br');await pg.fill('#oname',name);await pg.fill('#ocode',code);await pg.click('#ojoin');
   try{await pg.waitForFunction(()=>window.__game&&__game.playing&&__game.ONLINE,null,{timeout:30000});return true}catch(e){console.log('joinmsg',await pg.textContent('#omsg'));return false}}
 ok(await join(A,'আ'),'A joined BR'); ok(await join(B,'বি'),'B joined BR'); await A.waitForTimeout(2500);
-ok(await A.evaluate(()=>__game.BR&&__game.loot.length===28),'A BR loot');
+ok(await A.evaluate(()=>__game.BR&&__game.loot.length===32),'A BR loot');
 const same=await Promise.all([A,B].map(x=>x.evaluate(()=>__game.loot.map(l=>l.t+Math.round(l.x)).join(','))));
 ok(same[0]===same[1],'loot layout identical on both');
+await A.evaluate(()=>{__game.S.fireT=0;__game.throwGren()});
+try{await B.waitForFunction(()=>__game.gl.length>=1||false,null,{timeout:8000})}catch(e){}
+ok(await B.evaluate(()=>__game.gl.length>=1),'B sees A grenade');
+await A.waitForTimeout(4000);
 // A picks a med loot; B should see it gone
 const idx=await A.evaluate(()=>{const g=__game;const L=g.loot.find(l=>l.t==='rifle');g.P.x=L.x;g.P.z=L.z;return L.id});
 await A.waitForTimeout(1500);
