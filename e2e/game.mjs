@@ -143,6 +143,7 @@ await A.waitForTimeout(3500);
 for(let i=0;i<90;i++){await A.evaluate(()=>__game.fire());await A.waitForTimeout(300);if(await B.evaluate(()=>!__game.S.alive))break}
 await A.waitForTimeout(2500);
 console.log('dbg A',JSON.stringify(await A.evaluate(()=>({w:__game.S.w,ammo:__game.S.ammo,res:__game.S.reserve,hp:__game.S.hp,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));console.log('dbg B',JSON.stringify(await B.evaluate(()=>({hp:__game.S.hp,alive:__game.S.alive,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));
+try{await A.waitForFunction(()=>__game.S.over,null,{timeout:15000})}catch(e){}
 const ea=await A.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
 const eb=await B.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
 console.log('A',JSON.stringify(ea),'B',JSON.stringify(eb));
