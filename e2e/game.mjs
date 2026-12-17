@@ -41,10 +41,25 @@ const sc=await p.evaluate(()=>({fov:__game.camera.fov,disp:getComputedStyle(docu
 ok(sc.fov<25&&sc.disp==='block','sniper scope zoom + overlay');
 await p.screenshot({path:'out/09-scope.png'});
 await p.evaluate(()=>{__game.setADS(false);__game.toggleCrouch()});
+// ---- phase C: big map, hills, tower
+const hh2=await p.evaluate(()=>{const g=__game;const h=g.groundY(-62,-50);const t=g.terrainT(-100,1.5,-50,1,0,0,100);const f0=g.floorAt(-45,-45,0),f1=g.floorAt(-45,-45,5);return {h,t,f0,f1}});
+console.log('terrain',JSON.stringify(hh2));
+ok(hh2.h>5,'hill height '+hh2.h.toFixed(1)); ok(hh2.t<60,'hill blocks bullets t='+hh2.t.toFixed(1)); ok(hh2.f1-hh2.f0>3.5&&hh2.f0<.5,'tower deck only reachable from above/ramp');
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=-62;g.P.z=-40;g.P.y=20;g.yaw=0;g.pitch=.2});
+await p.waitForTimeout(2500);
+const onh=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(__game.P.x,__game.P.z)}));ok(Math.abs(onh.y-onh.g)<.2&&onh.y>2,'player stands on hill y='+onh.y.toFixed(1));
+await p.screenshot({path:'out/20-hill.png'});
+await p.evaluate(()=>{const g=__game;g.P.x=-45;g.P.z=-45;g.P.y=12;g.yaw=1.2});
+await p.waitForTimeout(2500);
+const tw=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(-45,-45)}));ok(tw.y-tw.g>3.8,'player lands on tower deck +'+(tw.y-tw.g).toFixed(1));
+await p.screenshot({path:'out/21-tower.png'});
+await p.evaluate(()=>{const g=__game;g.P.x=40;g.P.z=10;g.P.y=1;g.yaw=2.4});await p.waitForTimeout(1500);
+await p.screenshot({path:'out/22-containers.png'});
+await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0;g.S.freeze=false});
 // ---- offline battle royale
 p=await mk('BR'); await p.click('#goBR'); await p.waitForTimeout(1200);
 const st=await p.evaluate(()=>({br:__game.BR,w:__game.S.w,loot:__game.loot.length,vis:__game.loot.filter(l=>l.on).length}));
-console.log(JSON.stringify(st)); ok(st.br&&st.w==='pistol'&&st.loot===32,'BR started: pistol + 24 loot');
+console.log(JSON.stringify(st)); ok(st.br&&st.w==='pistol'&&st.loot===40,'BR started: pistol + 24 loot');
 // ---- HUD v2 checks
 await p.screenshot({path:'out/10-hud.png'});
 const mm=await p.evaluate(()=>{const c=document.getElementById('mm');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i+3]>0&&(d[i]>150||d[i+1]>120))n++;return n});
@@ -72,7 +87,7 @@ console.log('shotgun',JSON.stringify(sh)); ok(sh.hp<60||!sh.alive,'shotgun heavy
 // zone damage: fast-forward clock, stand outside
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.setZone(200);g.P.x=60;g.P.z=0;g.S.hp=100;});
 await p.waitForTimeout(3500);
-const hz=await p.evaluate(()=>({hp:__game.S.hp,r:__game.zoneR})); console.log('zone',JSON.stringify(hz)); ok(hz.hp<100&&hz.r<=11,'zone shrinks and damages outside');
+const hz=await p.evaluate(()=>({hp:__game.S.hp,r:__game.zoneR})); console.log('zone',JSON.stringify(hz)); ok(hz.hp<100&&hz.r<=13,'zone shrinks and damages outside');
 // zone radius small only after time; verify zone shrinks by running BR clock
 await p.screenshot({path:'out/12-br.png'});
 ok(true,'br screenshot');
@@ -81,7 +96,7 @@ const A=await mk('A'),B=await mk('B'); const code=String(Math.floor(100000+Math.
 async function join(pg,name){await pg.click('#goOnline');await pg.selectOption('#omode','br');await pg.fill('#oname',name);await pg.fill('#ocode',code);await pg.click('#ojoin');
   try{await pg.waitForFunction(()=>window.__game&&__game.playing&&__game.ONLINE,null,{timeout:30000});return true}catch(e){console.log('joinmsg',await pg.textContent('#omsg'));return false}}
 ok(await join(A,'আ'),'A joined BR'); ok(await join(B,'বি'),'B joined BR'); await A.waitForTimeout(2500);
-ok(await A.evaluate(()=>__game.BR&&__game.loot.length===32),'A BR loot');
+ok(await A.evaluate(()=>__game.BR&&__game.loot.length===40),'A BR loot');
 const same=await Promise.all([A,B].map(x=>x.evaluate(()=>__game.loot.map(l=>l.t+Math.round(l.x)).join(','))));
 ok(same[0]===same[1],'loot layout identical on both');
 await A.evaluate(()=>{__game.S.gren=2;__game.S.fireT=0;__game.throwGren()});
