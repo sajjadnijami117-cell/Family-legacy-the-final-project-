@@ -56,6 +56,16 @@ await p.screenshot({path:'out/21-tower.png'});
 await p.evaluate(()=>{const g=__game;g.P.x=40;g.P.z=10;g.P.y=1;g.yaw=2.4});await p.waitForTimeout(1500);
 await p.screenshot({path:'out/22-containers.png'});
 await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0;g.S.freeze=false});
+// ---- phase D: characters & guns
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.P.y=0;g.yaw=0;g.S.inv.sniper={ammo:5,reserve:10};g.S.inv.shotgun={ammo:6,reserve:12};
+ g.bots.forEach((b,i)=>{b.x=-9+i*3;b.z=10-9-(i%2)*3;b.y=g.groundY(b.x,b.z);b.hp=100;b.alive=true;b.g.rotation.x=0})});
+await p.keyboard.press('Digit2');await p.waitForTimeout(1200);
+await p.screenshot({path:'out/30-chars.png'});
+for(const [k,w] of [['Digit1','pistol'],['Digit3','shotgun'],['Digit4','sniper']]){await p.keyboard.press(k);await p.waitForTimeout(900);
+  ok(await p.evaluate(w=>__game.S.w===w,w),'gun '+w);await p.screenshot({path:'out/31-gun-'+w+'.png'})}
+const gm=await p.evaluate(()=>{const u=__game.scene.children.filter(o=>o.userData&&o.userData.setGun).map(o=>o.userData.w);return u});console.log('guns',JSON.stringify(gm));
+ok(gm.length>=8,'characters built ('+gm.length+')');
+await p.keyboard.press('Digit2');await p.evaluate(()=>{__game.S.freeze=false});
 // ---- offline battle royale
 p=await mk('BR'); await p.click('#goBR'); await p.waitForTimeout(1200);
 const st=await p.evaluate(()=>({br:__game.BR,w:__game.S.w,loot:__game.loot.length,vis:__game.loot.filter(l=>l.on).length}));
@@ -107,6 +117,10 @@ await A.waitForTimeout(4000);
 const idx=await A.evaluate(()=>{const g=__game;const L=g.loot.find(l=>l.t==='rifle');g.P.x=L.x;g.P.z=L.z;return L.id});
 try{await B.waitForFunction(i=>!__game.loot.find(l=>l.id===i).on,idx,{timeout:12000})}catch(e){}
 ok(await B.evaluate(i=>!__game.loot.find(l=>l.id===i).on,idx),'pickup synced to B');
+await A.evaluate(()=>{__game.S.inv.sniper={ammo:5,reserve:10}});await A.keyboard.press('Digit4');
+try{await B.waitForFunction(()=>[...__game.remotes.values()].some(r=>r.g.userData.w==='sniper'),null,{timeout:12000})}catch(e){}
+ok(await B.evaluate(()=>[...__game.remotes.values()].some(r=>r.g.userData.w==='sniper')),'B sees A sniper model');
+await A.keyboard.press('Digit2');await A.waitForTimeout(1500);
 // A kills B (A has rifle now)
 await A.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0}); await B.evaluate(()=>{const g=__game;g.P.x=0.8;g.P.z=2;g.P.vx=g.P.vz=0});
 await A.waitForTimeout(3500);
