@@ -9,14 +9,14 @@ async function mk(name){const ctx=await b.newContext({viewport:{width:844,height
 // ---- offline deathmatch weapons
 let p=await mk('DM'); await p.click('#go'); await p.waitForTimeout(1000);
 ok(await p.evaluate(()=>__game.S.w==='rifle'&&!__game.BR),'DM starts with rifle');
-await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=2;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=2;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
 await p.keyboard.press('Digit1'); await p.waitForTimeout(900);
 ok(await p.evaluate(()=>__game.S.w==='pistol'),'switch to pistol');
 await p.evaluate(()=>{const g=__game;g.bots[0].y=0;g.bots[0].hp=100;g.S.fireT=0;g.fire()}); await p.waitForTimeout(300);
 console.log('pistol hp',await p.evaluate(()=>__game.bots[0].hp));
 ok(await p.evaluate(()=>__game.bots[0].hp)===82,'pistol damage 18');
 // ---- phase B: fist, grenade, crouch, scope
-await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=8.6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=8.6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
 await p.keyboard.press('Digit5'); await p.waitForTimeout(900);
 ok(await p.evaluate(()=>__game.S.w==='fist'),'switch to fist');
 await p.evaluate(()=>{__game.S.fireT=0;__game.fire()}); await p.waitForTimeout(300);
@@ -56,9 +56,9 @@ const tw=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(-30,-72)}));ok(tw.
 await p.screenshot({path:'out/21-tower.png'});
 await p.evaluate(()=>{const g=__game;g.P.x=40;g.P.z=10;g.P.y=1;g.yaw=2.4});await p.waitForTimeout(1500);
 await p.screenshot({path:'out/22-containers.png'});
-await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0;g.S.freeze=false});
+await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.S.freeze=false});
 // ---- phase D: characters & guns
-await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.P.y=0;g.yaw=0;g.S.inv.sniper={ammo:5,reserve:10};g.S.inv.shotgun={ammo:6,reserve:12};
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.S.inv.sniper={ammo:5,reserve:10};g.S.inv.shotgun={ammo:6,reserve:12};
  g.bots.forEach((b,i)=>{b.x=-9+i*3;b.z=10-9-(i%2)*3;b.y=g.groundY(b.x,b.z);b.hp=100;b.alive=true;b.g.rotation.x=0})});
 await p.keyboard.press('Digit2');await p.waitForTimeout(1200);
 await p.screenshot({path:'out/30-chars.png'});
@@ -105,7 +105,7 @@ await p.waitForTimeout(500);
 ok(await p.evaluate(()=>__game.S.w==='shotgun'&&__game.loot.filter(l=>!l.on).length===1),'picked up shotgun');
 await p.screenshot({path:'out/11-br-loot.png'});
 // shotgun close range kills? place bot 4m ahead
-await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
+await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
 await p.waitForTimeout(900);
 await p.evaluate(()=>__game.fire()); await p.waitForTimeout(300);
 const sh=await p.evaluate(()=>({hp:__game.bots[0].hp,alive:__game.bots[0].alive}));
@@ -138,7 +138,7 @@ try{await B.waitForFunction(()=>[...__game.remotes.values()].some(r=>r.g.userDat
 ok(await B.evaluate(()=>[...__game.remotes.values()].some(r=>r.g.userData.w==='sniper')),'B sees A sniper model');
 await A.keyboard.press('Digit2');await A.waitForTimeout(1500);
 // A kills B (A has rifle now)
-await A.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0}); await B.evaluate(()=>{const g=__game;g.P.x=0.8;g.P.z=2;g.P.vx=g.P.vz=0});
+await A.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0}); await B.evaluate(()=>{const g=__game;g.P.x=0.8;g.P.z=2;g.P.y=g.groundY(0.8,2);g.P.vy=0;g.P.vx=g.P.vz=0});
 await A.waitForTimeout(3500);
 for(let i=0;i<90;i++){await A.evaluate(()=>__game.fire());await A.waitForTimeout(300);if(await B.evaluate(()=>!__game.S.alive))break}
 await A.waitForTimeout(2500);
