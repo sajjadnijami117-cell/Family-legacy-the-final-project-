@@ -265,28 +265,55 @@ for(const[x,z,w,d]of[[44,38,14,10],[-52,-18,12,12],[-4,56,14,8]]){const p=new TH
  world.add(gm)}
 
 /* ---------- player ---------- */
-function makePlayer(shirtC){
- const shirtM=shirtC?M(shirtC):mat.shirt;
+const MC={};const MM=c=>MC[c]||(MC[c]=M(c));
+const SKINS=['#c58c5a','#a8683c','#8d5524','#e0ac69','#b57a4a'],HAIRS=['#15110e','#2a1a10','#15110e','#3b2a1a','#15110e','#222'],PANTS=['#3d5a80','#2f3e46','#5c4a32','#4a4e69','#34495e','#6b4f3a','#2c3e50'];
+const gunMat={d:M('#2b2f33'),m:M('#4a5058',{metalness:.5,roughness:.5}),w:M('#6b4528'),l:M('#1a2a3a',{metalness:.6,roughness:.2})};
+function gunModel(type){
+ const g=new THREE.Group(),B=(m,w,h,d,x,y,z,rx)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;o.castShadow=true;g.add(o);return o};
+ const Cy=(m,r,l,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,8),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+ let tz=.6;
+ if(type==='pistol'){B(gunMat.m,.07,.1,.36,0,.02,.22);B(gunMat.d,.075,.2,.1,0,-.1,.08,.25);B(gunMat.d,.05,.03,.1,0,.08,.38);tz=.46}
+ else if(type==='shotgun'){B(gunMat.d,.1,.13,.5,0,0,.15);Cy(gunMat.m,.04,1.0,0,.04,.7);Cy(gunMat.m,.03,.9,0,-.03,.65);B(gunMat.w,.13,.1,.32,0,-.03,.62);B(gunMat.w,.09,.2,.5,0,-.05,-.3,.12);tz=1.2}
+ else if(type==='sniper'){B(gunMat.d,.1,.14,.7,0,0,.15);Cy(gunMat.m,.028,1.2,0,.02,.95);Cy(gunMat.d,.055,.42,0,.17,.3);Cy(gunMat.l,.06,.03,0,.17,.52);Cy(gunMat.l,.06,.03,0,.17,.08);B(gunMat.m,.03,.1,.04,0,.09,.3);B(gunMat.w,.1,.2,.5,0,-.05,-.4,.1);B(gunMat.d,.06,.2,.1,0,-.14,.12);tz=1.55}
+ else{ /* rifle */ B(gunMat.d,.09,.12,.7,0,0,.25);Cy(gunMat.m,.025,.55,0,.03,.88);B(gunMat.w,.1,.1,.34,0,-.01,.62);B(gunMat.d,.07,.3,.12,0,-.2,.32,.35);B(gunMat.w,.08,.15,.4,0,-.03,-.28,.1);B(gunMat.m,.03,.07,.05,0,.1,.5);B(gunMat.m,.03,.07,.05,0,.1,.1);tz=1.18}
+ const tip=new THREE.Object3D();tip.position.set(0,.03,tz);g.add(tip);g.userData.tip=tip;return g}
+function makePlayer(shirtC,idx=0){
+ const shirtM=shirtC?M(shirtC):mat.shirt,skin=MM(SKINS[idx%SKINS.length]),hair=MM(HAIRS[idx%HAIRS.length]),pants=MM(PANTS[idx%PANTS.length]);
  const g=new THREE.Group();
  const sh=(m,w,h,d,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;(p||g).add(o);return o};
+ const cap=(m,r,l,x,y,z,p,sz=1)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,2,7),m);o.position.set(x,y,z);o.scale.z=sz;o.castShadow=true;(p||g).add(o);return o};
+ const sph=(m,r,x,y,z,p,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;(p||g).add(o);return o};
  const body=new THREE.Group();body.position.y=1.0;g.add(body);
- sh(shirtM,.62,.8,.36,0,.55,0,body);sh(mat.pants,.6,.22,.36,0,.08,0,body);
+ cap(shirtM,.3,.34,0,.56,0,body,.66);                 // ধড়
+ cap(pants,.29,.08,0,.06,0,body,.68);                  // কোমর
+ sh(MM('#2a1c12'),.64,.07,.38,0,.2,0,body);            // বেল্ট
+ const vest=sh(MM('#5b6b4a'),.7,.62,.44,0,.62,0,body);vest.visible=false;
+ const pack=sh(MM(['#7a4a2a','#2f5d3a','#34495e','#8a2f2f','#5a4a7a','#3f3f3f','#7a6a2a'][idx%7]),.44,.52,.2,0,.62,-.3,body);
  const head=new THREE.Group();head.position.y=1.28;body.add(head);
- sh(mat.skin,.34,.36,.34,0,0,0,head);sh(mat.hair,.37,.16,.37,0,.16,-.01,head);sh(mat.band,.38,.07,.38,0,.07,0,head);
- sh(mat.eye,.05,.05,.02,.08,.02,.175,head);sh(mat.eye,.05,.05,.02,-.08,.02,.175,head);
- const limb=(w,h,m,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),m);o.position.y=-h/2;o.castShadow=true;p.add(o);return p};
- const armL=limb(.2,.7,mat.skin,-.42,.88),armR=limb(.2,.7,mat.skin,.42,.88);body.add(armL,armR);
- sh(shirtM,.24,.28,.24,0,-.1,0,armL);sh(shirtM,.24,.28,.24,0,-.1,0,armR);
- const legL=limb(.26,1.0,mat.pants,-.16,1.0),legR=limb(.26,1.0,mat.pants,.16,1.0);g.add(legL,legR);
- sh(mat.shoe,.3,.14,.42,0,-.95,.05,legL);sh(mat.shoe,.3,.14,.42,0,-.95,.05,legR);
- const gun=new THREE.Group();gun.position.set(-.1,-.55,.22);armR.add(gun);
- sh(mat.gun,.1,.14,.9,0,0,.2,gun);sh(mat.gunw,.1,.18,.38,0,-.04,-.28,gun);sh(mat.gun,.06,.06,.5,0,.02,.8,gun);sh(mat.gun,.08,.22,.12,0,-.16,.15,gun);
+ sh(skin,.12,.12,.12,0,-.2,0,head);                    // গলা
+ sph(skin,.2,0,0,0,head,1,1.08,.95);
+ sh(mat.eye,.05,.05,.02,.08,.03,.18,head);sh(mat.eye,.05,.05,.02,-.08,.03,.18,head);
+ sh(MM('#9a6a44'),.04,.07,.05,0,-.02,.19,head);
+ const st=idx%6;
+ if(st===0||st===5){sph(hair,.215,0,.05,-.01,head,1,.85,1.02);}
+ if(st===5){sh(hair,.34,.4,.1,0,-.1,-.17,head)}
+ if(st===1){sph(hair,.21,0,.05,-.01,head,1,.8,1.02);sh(mat.band,.42,.07,.42,0,.1,0,head)}
+ if(st===2){sph(MM('#c0392b'),.22,0,.08,0,head,1,.62,1.02);sh(MM('#c0392b'),.34,.04,.26,0,.1,.2,head)}
+ if(st===3){sph(MM('#f2f2ee'),.2,0,.1,0,head,1,.55,1);sh(MM('#1a1410'),.28,.16,.1,0,-.14,.14,head)}
+ if(st===4){sph(hair,.21,0,.06,-.01,head,1,.8,1.02);sh(MM('#ecece6'),.43,.08,.43,0,.1,0,head);sh(MM('#d33'),.44,.03,.44,0,.1,0,head)}
+ const helm=sph(MM('#4a5a3a'),.26,0,.07,0,head,1,.78,1.05);helm.visible=false;
+ const limb=(w,h,m,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);const o=new THREE.Mesh(new THREE.CapsuleGeometry(w/2,h-w,2,6),m);o.position.y=-h/2;o.castShadow=true;p.add(o);return p};
+ const armL=limb(.21,.72,skin,-.43,.88),armR=limb(.21,.72,skin,.43,.88);body.add(armL,armR);
+ for(const a of[armL,armR]){cap(shirtM,.15,.1,0,-.14,0,a);sph(skin,.1,0,-.66,0,a)}
+ const legL=limb(.27,1.02,pants,-.16,1.0),legR=limb(.27,1.02,pants,.16,1.0);g.add(legL,legR);
+ sh(mat.shoe,.3,.16,.44,0,-.96,.06,legL);sh(mat.shoe,.3,.16,.44,0,-.96,.06,legR);
+ const holder=new THREE.Group();holder.position.set(-.1,-.55,.22);armR.add(holder);
  armR.rotation.x=-1.25;armL.rotation.x=-1.1;armL.rotation.z=.25;
- const tip=new THREE.Object3D();tip.position.set(0,.02,1.1);gun.add(tip);
  g.rotation.order='YXZ';
- g.userData={body,armL,armR,legL,legR,tip};return g;
+ const u={body,armL,armR,legL,legR,head,vest,helm,holder,w:null,tip:null,setGun(t){if(u.w===t)return;u.w=t;while(holder.children.length)holder.remove(holder.children[0]);const m=gunModel(t==='fist'?'rifle':t);holder.add(m);u.tip=m.userData.tip;holder.visible=t!=='fist'}};
+ u.setGun('rifle');g.userData=u;return g;
 }
-const player=makePlayer();scene.add(player);
+const player=makePlayer(null,0);scene.add(player);
 const P={x:0,z:10,y:0,vy:0,vx:0,vz:0,face:Math.PI,run:false,ph:0,ground:true};
 const ring=new THREE.Mesh(new THREE.RingGeometry(1.4,1.6,32),new THREE.MeshBasicMaterial({color:0xf6dc8a,transparent:true,opacity:.5}));ring.rotation.x=-Math.PI/2;ring.position.set(0,.05,10);scene.add(ring);
 
@@ -380,7 +407,7 @@ const me={isMe:true,name:'তুমি',get kills(){return S.kills},set kills(v)
 const bots=[];
 const spawnPts=[];for(let i=0;i<14;i++){const a=i/14*6.283+.3,d=50+(i%3)*12;const x=Math.cos(a)*d,z=Math.sin(a)*d;if(!colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2))spawnPts.push([x,z])}
 function farSpawn(){let best=spawnPts[0],bd=-1;for(let k=0;k<6;k++){const q=spawnPts[(Math.random()*spawnPts.length)|0];let m=1e9;for(const e of[me,...others()])if(e.alive)m=Math.min(m,Math.hypot(e.x-q[0],e.z-q[1]));if(m>bd){bd=m;best=q}}return best}
-NAMES.forEach((n,i)=>{const g=makePlayer(COLS[i]);scene.add(g);const q=spawnPts[(i*3)%spawnPts.length];
+NAMES.forEach((n,i)=>{const g=makePlayer(COLS[i],i+1);scene.add(g);const q=spawnPts[(i*3)%spawnPts.length];
  bots.push({name:n,g,x:q[0],z:q[1],y:groundY(q[0],q[1]),vx:0,vz:0,face:0,hp:100,alive:true,dead:0,tt:0,shoot:1+Math.random(),wt:0,wx:q[0],wz:q[1],ph:Math.random()*6,kills:0,target:null,isMe:false,walk:0});
  g.position.set(q[0],groundY(q[0],q[1]),q[1])});
 
@@ -530,9 +557,9 @@ const remotes=new Map();
 const others=()=>ONLINE?[...remotes.values()]:bots;
 const hashCol=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%COLS.length};
 function netSend(event,payload){if(ch)try{ch.send({type:'broadcast',event,payload})}catch(e){}}
-function getRemote(id,name){let r=remotes.get(id);if(!r){const g=makePlayer(COLS[hashCol(id)]);scene.add(g);r={id,name:String(name||'যোদ্ধা').slice(0,12),g,x:0,z:0,y:0,tx:0,tz:0,ty:0,face:0,tf:0,alive:true,kills:0,deaths:0,vx:0,vz:0,walk:0,dead:0,isMe:false,isRemote:true,seen:performance.now(),first:true};remotes.set(id,r);feed(r.name+' ঢুকেছে')}return r}
+function getRemote(id,name){let r=remotes.get(id);if(!r){const g=makePlayer(COLS[hashCol(id)],hashCol(id)+3);scene.add(g);r={id,name:String(name||'যোদ্ধা').slice(0,12),g,x:0,z:0,y:0,tx:0,tz:0,ty:0,face:0,tf:0,alive:true,kills:0,deaths:0,vx:0,vz:0,walk:0,dead:0,isMe:false,isRemote:true,seen:performance.now(),first:true};remotes.set(id,r);feed(r.name+' ঢুকেছে')}return r}
 function dropRemote(id){const r=remotes.get(id);if(!r)return;scene.remove(r.g);remotes.delete(id);feed(r.name+' বেরিয়ে গেছে')}
-function onState(p){if(!p||p.i===myId)return;const r=getRemote(p.i,p.n);r.seen=performance.now();r.tx=+p.x||0;r.tz=+p.z||0;r.ty=+p.y||0;r.tf=+p.f||0;r.kills=p.k|0;r.deaths=p.d|0;
+function onState(p){if(!p||p.i===myId)return;const r=getRemote(p.i,p.n);r.seen=performance.now();r.tx=+p.x||0;r.tz=+p.z||0;r.ty=+p.y||0;r.tf=+p.f||0;r.kills=p.k|0;r.deaths=p.d|0;r.w=WORDER[p.w|0]||'rifle';r.h=p.h|0;
  if(r.first){r.x=r.tx;r.z=r.tz;r.face=r.tf;r.first=false}
  if(r.alive&&!p.a){r.dead=0}if(!r.alive&&p.a){r.g.rotation.x=0;r.g.position.y=0}r.alive=!!p.a}
 async function joinRoom(code,name){
@@ -563,11 +590,11 @@ function netTick(dt){
   let d=r.tf-r.face;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;r.face+=d*k;
   r.vx=(r.x-ox)/Math.max(dt,.001);r.vz=(r.z-oz)/Math.max(dt,.001);
   const g=r.g,u=g.userData,spd=Math.hypot(r.vx,r.vz),amt=Math.min(1,spd/3.5);r.walk+=spd*dt*1.7;
-  g.position.set(r.x,r.y,r.z);
+  g.position.set(r.x,r.y,r.z);u.setGun(r.w||'rifle');u.vest.visible=!!(r.h&1);u.helm.visible=!!(r.h&2);
   if(r.alive){g.rotation.y=r.face;g.rotation.x=0;const sw=Math.sin(r.walk)*amt*.9;u.legL.rotation.x=sw;u.legR.rotation.x=-sw;u.body.position.y=1+Math.abs(Math.cos(r.walk))*.06*amt}
   else{r.dead+=dt;g.rotation.x=-Math.min(1.5,r.dead*4)}
  }
- sendT-=dt;if(sendT<=0){sendT=1/6;netSend('st',{i:myId,n:myName,x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),f:+P.face.toFixed(2),a:S.alive?1:0,k:S.kills,d:S.deaths})}
+ sendT-=dt;if(sendT<=0){sendT=1/6;netSend('st',{i:myId,n:myName,x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),f:+P.face.toFixed(2),a:S.alive?1:0,k:S.kills,d:S.deaths,w:WORDER.indexOf(S.w),h:(S.armor>0?1:0)|(S.helmet?2:0)})}
  if(!S.over){let m=S.kills;for(const r of remotes.values())m=Math.max(m,r.kills);if(!BR&&m>=WIN_KILLS)endMatch()}
 }
 
@@ -702,7 +729,7 @@ function phaseBUpdate(dt){
  if(boomT>0){boomT-=dt;const k=1-boomT/.35;boomM.scale.setScalar(1+k*5);boomM.material.opacity=Math.max(0,.8*(1-k));if(boomT<=0)boomM.visible=false}
  const sc=P.adsT>.85&&S.w==='sniper';scopeEl.style.display=sc?'block':'none';crossEl.style.visibility=sc?'hidden':'visible';
  player.visible=!sc;
- player.userData.tip.parent.visible=S.w!=='fist';
+ {const u=player.userData;u.setGun(S.w);u.vest.visible=S.armor>0;u.helm.visible=S.helmet}
  if(S.w==='fist'){player.userData.armR.rotation.x=S.fireT>.3?-2.5:-1.3}
 }
 addEventListener('keydown',e=>{if(e.code==='KeyC')toggleCrouch();if(e.code==='KeyG')throwGren()});
