@@ -105,7 +105,7 @@ ok(await B.evaluate(()=>__game.gl.length>=1),'B sees A grenade');
 await A.waitForTimeout(4000);
 // A picks a med loot; B should see it gone
 const idx=await A.evaluate(()=>{const g=__game;const L=g.loot.find(l=>l.t==='rifle');g.P.x=L.x;g.P.z=L.z;return L.id});
-await A.waitForTimeout(1500);
+try{await B.waitForFunction(i=>!__game.loot.find(l=>l.id===i).on,idx,{timeout:12000})}catch(e){}
 ok(await B.evaluate(i=>!__game.loot.find(l=>l.id===i).on,idx),'pickup synced to B');
 // A kills B (A has rifle now)
 await A.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0}); await B.evaluate(()=>{const g=__game;g.P.x=0.8;g.P.z=2;g.P.vx=g.P.vz=0});
