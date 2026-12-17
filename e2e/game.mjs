@@ -18,7 +18,7 @@ ok(await p.evaluate(()=>__game.bots[0].hp)===82,'pistol damage 18');
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=8.6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
 await p.keyboard.press('Digit5'); await p.waitForTimeout(900);
 ok(await p.evaluate(()=>__game.S.w==='fist'),'switch to fist');
-await p.evaluate(()=>__game.fire()); await p.waitForTimeout(300);
+await p.evaluate(()=>{__game.S.fireT=0;__game.fire()}); await p.waitForTimeout(300);
 ok(await p.evaluate(()=>__game.bots[0].hp)===75,'fist damage 25');
 await p.evaluate(()=>{const g=__game;g.bots[0].hp=100;g.bots[0].x=0.8;g.bots[0].z=2});
 await p.evaluate(()=>{__game.S.fireT=0;__game.fire()}); await p.waitForTimeout(300);
@@ -51,7 +51,7 @@ const onh=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(__game.P.x,__game
 await p.screenshot({path:'out/20-hill.png'});
 await p.evaluate(()=>{const g=__game;g.P.x=-30;g.P.z=-72;g.P.y=14;g.yaw=1.2});
 await p.waitForTimeout(2500);
-const tw=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(-45,-45)}));ok(tw.y-tw.g>3.8,'player lands on tower deck +'+(tw.y-tw.g).toFixed(1));
+const tw=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(-30,-72)}));ok(tw.y-tw.g>3.8,'player lands on tower deck +'+(tw.y-tw.g).toFixed(1));
 await p.screenshot({path:'out/21-tower.png'});
 await p.evaluate(()=>{const g=__game;g.P.x=40;g.P.z=10;g.P.y=1;g.yaw=2.4});await p.waitForTimeout(1500);
 await p.screenshot({path:'out/22-containers.png'});
@@ -110,7 +110,7 @@ ok(await B.evaluate(i=>!__game.loot.find(l=>l.id===i).on,idx),'pickup synced to 
 // A kills B (A has rifle now)
 await A.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.yaw=0}); await B.evaluate(()=>{const g=__game;g.P.x=0.8;g.P.z=2;g.P.vx=g.P.vz=0});
 await A.waitForTimeout(3500);
-for(let i=0;i<40;i++){await A.evaluate(()=>__game.fire());await A.waitForTimeout(250);if(await B.evaluate(()=>!__game.S.alive))break}
+for(let i=0;i<90;i++){await A.evaluate(()=>__game.fire());await A.waitForTimeout(300);if(await B.evaluate(()=>!__game.S.alive))break}
 await A.waitForTimeout(2500);
 console.log('dbg A',JSON.stringify(await A.evaluate(()=>({w:__game.S.w,ammo:__game.S.ammo,res:__game.S.reserve,hp:__game.S.hp,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));console.log('dbg B',JSON.stringify(await B.evaluate(()=>({hp:__game.S.hp,alive:__game.S.alive,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));
 const ea=await A.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));

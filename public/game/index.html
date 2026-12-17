@@ -334,7 +334,7 @@ function update(dt){
   const tf=Math.atan2(wx,wz);let d=tf-P.face;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;if(aimT<=0)P.face+=d*Math.min(1,dt*14);
  }else{const k=Math.max(0,1-dt*12);P.vx*=k;P.vz*=k}
  if(playing&&S.alive&&!S.over&&(jumpQ||keys.Space)&&P.ground){P.vy=7.4;P.ground=false}jumpQ=false;
- P.vy-=22*dt;P.y+=P.vy*dt;{const fl=floorAt(P.x,P.z,P.y);if(P.y<=fl){P.y=fl;P.vy=0;P.ground=true}else if(P.ground&&P.y-fl<.5){P.y=fl;P.vy=0}else if(P.y-fl>.05)P.ground=false}
+ P.vy-=22*dt;const yPrev=P.y;P.y+=P.vy*dt;{const fl=floorAt(P.x,P.z,Math.max(P.y,yPrev));if(P.y<=fl){P.y=fl;P.vy=0;P.ground=true}else if(P.ground&&P.y-fl<.5){P.y=fl;P.vy=0}else if(P.y-fl>.05)P.ground=false}
  P.x+=P.vx*dt;P.z+=P.vz*dt;
  if(P.y-groundY(P.x,P.z)<1.2)for(const c of colliders){const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz),m=c.r+.45;if(d<m&&d>0){P.x=c.x+dx/d*m;P.z=c.z+dz/d*m}}
  const dc=Math.hypot(P.x,P.z),lim=ISLAND-1.5;if(dc>lim){P.x*=lim/dc;P.z*=lim/dc}
