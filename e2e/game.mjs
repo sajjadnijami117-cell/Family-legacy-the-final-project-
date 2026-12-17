@@ -66,10 +66,25 @@ for(const [k,w] of [['Digit1','pistol'],['Digit3','shotgun'],['Digit4','sniper']
 const gm=await p.evaluate(()=>{const u=__game.scene.children.filter(o=>o.userData&&o.userData.setGun).map(o=>o.userData.w);return u});console.log('guns',JSON.stringify(gm));
 ok(gm.length>=8,'characters built ('+gm.length+')');
 await p.keyboard.press('Digit2');await p.evaluate(()=>{__game.S.freeze=false});
+// ---- phase E: shop and settings
+{const sp=await mk('S');await sp.evaluate(()=>{__game.SV.coins=500});
+ await sp.screenshot({path:'out/40-title.png'});
+ await sp.click('#shopBtn');await sp.click('.it[data-k="shirt"][data-i="1"]');await sp.click('.it[data-k="chute"][data-i="2"]');
+ const sh=await sp.evaluate(()=>({c:__game.SV.coins,n:__game.SV.own.shirt.length,eq:__game.SV.eq.shirt,ch:__game.SV.eq.chute}));console.log('shop',JSON.stringify(sh));
+ ok(sh.c===400&&sh.n===2&&sh.eq==='#2e86c1'&&sh.ch==='#2e86c1','shop buys and equips');
+ await sp.screenshot({path:'out/41-shop.png'});await sp.click('#shopx');
+ await sp.click('#setBtn');await sp.check('#sLeft');await sp.screenshot({path:'out/42-set.png'});
+ ok(await sp.evaluate(()=>document.getElementById('joy').style.right!==''&&__game.SV.lefty),'left-hand mode');
+ await sp.fill('#sSens','150');ok(await sp.evaluate(()=>Math.abs(__game.SV.sens-1.5)<.01),'sensitivity setting');
+ await sp.context().close()}
 // ---- offline battle royale
 p=await mk('BR'); await p.click('#goBR'); await p.waitForTimeout(1200);
 const st=await p.evaluate(()=>({br:__game.BR,w:__game.S.w,loot:__game.loot.length,vis:__game.loot.filter(l=>l.on).length}));
 console.log(JSON.stringify(st)); ok(st.br&&st.w==='pistol'&&st.loot===40,'BR started: pistol + 24 loot');
+const dr=await p.evaluate(()=>({d:__game.P.drop,y:__game.P.y,nb:__game.activeBots().length}));console.log('drop',JSON.stringify(dr));
+ok(dr.d&&dr.y>50,'parachute drop starts high');ok(dr.nb===15,'BR has 15 bots');
+await p.evaluate(()=>{__game.P.y=8});try{await p.waitForFunction(()=>!__game.P.drop,null,{timeout:15000})}catch(e){}
+ok(await p.evaluate(()=>!__game.P.drop&&__game.P.y<__game.groundY(__game.P.x,__game.P.z)+6),'lands on ground');
 // ---- HUD v2 checks
 await p.screenshot({path:'out/10-hud.png'});
 const mm=await p.evaluate(()=>{const c=document.getElementById('mm');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i+3]>0&&(d[i]>150||d[i+1]>120))n++;return n});
@@ -105,7 +120,7 @@ ok(true,'br screenshot');
 const A=await mk('A'),B=await mk('B'); const code=String(Math.floor(100000+Math.random()*899999)).slice(0,5);
 async function join(pg,name){await pg.click('#goOnline');await pg.selectOption('#omode','br');await pg.fill('#oname',name);await pg.fill('#ocode',code);await pg.click('#ojoin');
   try{await pg.waitForFunction(()=>window.__game&&__game.playing&&__game.ONLINE,null,{timeout:30000});return true}catch(e){console.log('joinmsg',await pg.textContent('#omsg'));return false}}
-ok(await join(A,'আ'),'A joined BR'); ok(await join(B,'বি'),'B joined BR'); await A.waitForTimeout(2500);
+ok(await join(A,'আ'),'A joined BR'); ok(await join(B,'বি'),'B joined BR'); await A.waitForTimeout(2500);await A.evaluate(()=>__game.land());await B.evaluate(()=>__game.land());await A.waitForTimeout(1200);
 ok(await A.evaluate(()=>__game.BR&&__game.loot.length===40),'A BR loot');
 const same=await Promise.all([A,B].map(x=>x.evaluate(()=>__game.loot.map(l=>l.t+Math.round(l.x)).join(','))));
 ok(same[0]===same[1],'loot layout identical on both');
