@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>চর দখল</title>
+<title>Char Dokhol — Island Conquest</title>
 <meta name="theme-color" content="#122a14">
 <style>
 :root{--gold:#e9c765;--gold2:#f6dc8a;--b:clamp(54px,17vh,84px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;background:#0b160c;overflow:hidden;font-family:'Noto Sans Bengali','Hind Siliguri','Segoe UI',Arial,sans-serif;color:#fff;touch-action:none}
+html,body{margin:0;height:100%;background:#0b160c;overflow:hidden;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#fff;touch-action:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;background:rgba(10,22,11,.55);z-index:5}
 .scr.on{display:flex}
@@ -64,7 +64,7 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 .btn.alt{background:linear-gradient(#2d5a2f,#1E3F20);color:var(--gold2);border-color:var(--gold)}
 #toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);background:rgba(0,0,0,.6);border:1.5px solid var(--gold);color:var(--gold2);font-weight:800;padding:6px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4}
 #bSwap{right:calc(max(22px,env(safe-area-inset-right)) + var(--b)*1.5);bottom:calc(max(24px,6vh) + var(--b)*1.0);width:calc(var(--b)*.8);height:calc(var(--b)*.8);font-size:clamp(14px,3.4vh,20px)}
-#mmw{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));width:clamp(92px,26vh,150px);aspect-ratio:1;border-radius:50%;border:3px solid rgba(233,199,101,.85);overflow:hidden;z-index:3;pointer-events:none;box-shadow:0 0 10px #000}
+#mmw{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));width:clamp(100px,30vh,170px);aspect-ratio:1;border-radius:50%;border:3px solid rgba(233,199,101,.85);overflow:hidden;z-index:3;pointer-events:auto;box-shadow:0 0 10px #000}
 #mm{width:100%;height:100%;display:block}
 #cmp{position:fixed;left:50%;transform:translateX(-50%);top:max(4px,env(safe-area-inset-top));width:min(46vw,380px);height:auto;z-index:2;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 #badge{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));background:linear-gradient(90deg,#1d6fa5,#b3202a);padding:3px 12px;border-radius:6px;font-weight:900;font-size:14px;z-index:3;pointer-events:none;text-shadow:0 1px 2px #000;white-space:pre}
@@ -78,7 +78,7 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 #top{top:calc(max(4px,env(safe-area-inset-top)) + 36px)!important}
 #mtime{font-size:15px!important}
 #ammo{display:none!important}
-#feed{left:max(10px,env(safe-area-inset-left));right:auto!important;top:calc(max(8px,env(safe-area-inset-top)) + clamp(92px,26vh,150px) + 10px)!important;text-align:left!important}
+#feed{left:max(10px,env(safe-area-inset-left));right:auto!important;top:calc(max(8px,env(safe-area-inset-top)) + clamp(100px,30vh,170px) + 10px)!important;text-align:left!important}
 #feed div{margin-left:0!important}
 #darrow{position:fixed;left:50%;top:50%;width:0;height:0;z-index:3;pointer-events:none;opacity:0}
 #darrow::before{content:'';position:absolute;left:-18px;top:-130px;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:34px solid rgba(255,40,40,.9)}
@@ -96,6 +96,7 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 .it{display:flex;align-items:center;gap:8px;font-size:14px!important;padding:7px 14px!important}.it i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;display:inline-block}
 .sl{display:block;margin:9px;font-weight:700;font-size:17px}.sl input[type=range]{width:min(60vw,260px);vertical-align:middle}.sl input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
 @media(max-height:460px){#title .btn{padding:6px 22px;font-size:15px;margin:3px}#title h1{font-size:clamp(28px,8vh,40px);margin:0}#title .sub{margin:2px 0;font-size:13px}#title .help{font-size:11px;margin-top:4px}}
+#fmap{height:min(78vh,92vw);aspect-ratio:1;border:3px solid var(--gold);border-radius:12px;background:#000}
 #omsg{min-height:20px;margin-top:8px;color:#ffb4a8;font-size:13px}
 </style>
 </head>
@@ -104,33 +105,34 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 <div id="hint"></div><div id="fps"></div>
 <div id="joy"><i></i></div>
 <div id="scope"></div><div id="vig"></div><div id="cross"><i></i></div><div id="hitm">✕</div>
-<div class="hudw"><div id="hpw"><div id="hpb"><i id="hpf"></i></div><span id="hpt">১০০</span></div><div id="top"><div id="mtime"></div><div id="score"></div></div><div id="ammo"></div><div id="feed"></div></div>
+<div class="hudw"><div id="hpw"><div id="hpb"><i id="hpf"></i></div><span id="hpt">100</span></div><div id="top"><div id="mtime"></div><div id="score"></div></div><div id="ammo"></div><div id="feed"></div></div>
+<div class="scr" id="fmapw" style="background:rgba(0,0,0,.72);z-index:6"><canvas id="fmap" width="720" height="720"></canvas><div class="sub" style="margin-top:6px">Tap or press M to close · yellow diamonds: towers · orange: containers · brown: huts</div></div>
 <div id="mmw" class="hudw2"><canvas id="mm" width="300" height="300"></canvas></div><canvas id="cmp" width="560" height="44"></canvas><div id="badge"></div><div id="wpanel"><div id="wammo"></div><div id="wname"></div><div id="wslots"></div></div><div id="gear"></div><div id="darrow"></div>
 <div id="toast"></div>
-<div id="dead">তুমি মারা গেছ</div>
+<div id="dead">You died</div>
 <div class="tb" id="bJump">⬆</div><div class="tb" id="bFire">🔫</div><div class="tb" id="bReload">↻</div><div class="tb" id="bSwap">🔄</div><div class="tb" id="bHeal">💊</div><div class="tb" id="bADS">🎯</div><div class="tb" id="bCrouch">🧎</div><div class="tb" id="bGren">💣</div>
-<div class="scr" id="end"><h1 id="endt" style="font-size:clamp(30px,9vh,64px)"></h1><div class="sub" id="endb"></div><button class="btn" id="again">আবার খেলুন</button></div>
-<div class="scr on" id="load"><h1 style="font-size:clamp(30px,9vh,60px)">চর দখল</h1><div class="bar"><i></i></div><div class="sub" style="margin-top:12px">লোড হচ্ছে…</div></div>
+<div class="scr" id="end"><h1 id="endt" style="font-size:clamp(30px,9vh,64px)"></h1><div class="sub" id="endb"></div><button class="btn" id="again">Play again</button></div>
+<div class="scr on" id="load"><h1 style="font-size:clamp(30px,9vh,60px)">Char Dokhol</h1><div class="bar"><i></i></div><div class="sub" style="margin-top:12px">Loading…</div></div>
 <div class="scr" id="title">
-  <h1>চর দখল</h1>
+  <h1>Char Dokhol</h1>
   <div class="sub" id="coinsT"></div>
-  <div class="sub">ডেথম্যাচ: আগে ১০ জন মারলে জয় · ব্যাটল রয়্যাল: শেষ জন টিকলে জয়</div>
-  <button class="btn" id="go">ডেথম্যাচ (বটের সাথে)</button><button class="btn" id="goBR">ব্যাটল রয়্যাল (বটের সাথে)</button><button class="btn alt" id="goOnline">অনলাইনে বন্ধুদের সাথে</button><div><button class="btn alt" id="shopBtn">🪙 দোকান</button><button class="btn alt" id="setBtn">⚙ সেটিংস</button></div>
-  <div class="help">ফোন: বাঁয়ে জয়স্টিক দিয়ে চলুন, ডান দিকে আঙুল টেনে চারদিক দেখুন, ডানে 🔫 গুলি, ⬆ লাফ, ↻ রিলোড।<br>কম্পিউটার: W A S D চলা · মাউস (ক্লিক করে) ঘোরা · Space লাফ · Shift দৌড় · বাম ক্লিক গুলি · R রিলোড · ১-৪ / Q অস্ত্র বদল · ব্যাটল রয়্যাল: ঝকঝকে বাক্স থেকে অস্ত্র, গুলি, ওষুধ কুড়ান; লাল সীমার বাইরে গেলে ক্ষতি</div>
-  <a class="link" href="../">← পরিবারের সাইটে ফিরুন</a>
+  <div class="sub">Island Conquest · Deathmatch: first to 10 kills wins · Battle Royale: last one standing wins</div>
+  <button class="btn" id="go">Deathmatch (vs bots)</button><button class="btn" id="goBR">Battle Royale (vs bots)</button><button class="btn alt" id="goOnline">Play online with friends</button><div><button class="btn alt" id="shopBtn">🪙 Shop</button><button class="btn alt" id="setBtn">⚙ Settings</button></div>
+  <div class="help">Phone: left stick to move, drag on the right to look, 🔫 fire, ⬆ jump, ↻ reload, 🎯 aim, 🧎 crouch, 💣 grenade, 💊 heal, tap the minimap for the full map.<br>Keyboard: W A S D move · mouse look (click to lock) · Space jump · Shift run · left click fire · right click aim · R reload · 1-5 / Q weapons · C crouch · G grenade · H heal · M map · Battle Royale: grab weapons, ammo and medkits from the glowing crates, and stay inside the red safe-zone line.</div>
+  <a class="link" href="../">← Back to the family site</a>
 </div>
-<div class="scr" id="shop"><h1 style="font-size:clamp(26px,7vh,46px)">দোকান</h1><div class="sub" id="shopc"></div><div id="shopl"></div><button class="btn" id="shopx">পেছনে</button></div>
-<div class="scr" id="set"><h1 style="font-size:clamp(26px,7vh,46px)">সেটিংস</h1>
- <label class="sl">ঘোরানোর গতি <input type="range" id="sSens" min="50" max="200" step="10"></label>
- <label class="sl"><input type="checkbox" id="sLeft"> বাম-হাতি (বোতাম উল্টো দিকে)</label>
- <label class="sl"><input type="checkbox" id="sShadow"> ছায়া চালু (বদলালে পাতা আবার খুলুন)</label>
- <button class="btn" id="setx">পেছনে</button></div>
-<div class="scr" id="onl"><h1 style="font-size:clamp(28px,8vh,52px)">অনলাইন খেলা</h1>
- <div class="sub">বন্ধুরা একই ঘরের কোড দিলে একসাথে খেলা যাবে (সর্বোচ্চ ৪ জন)</div>
- <select id="omode" style="font:inherit;font-weight:700;font-size:16px;padding:10px;border-radius:12px;border:2px solid var(--gold);background:rgba(0,0,0,.55);color:#fff;margin:4px"><option value="dm">ডেথম্যাচ</option><option value="br">ব্যাটল রয়্যাল</option></select><br><input id="oname" maxlength="12" placeholder="তোমার নাম" autocomplete="off"><input id="ocode" maxlength="6" placeholder="ঘরের কোড (যেমন 1234)" inputmode="numeric" autocomplete="off">
- <div><button class="btn" id="ojoin">ঢুকুন</button><button class="btn alt" id="oback">পেছনে</button></div><div id="omsg"></div></div>
-<div id="err" class="scr"><h1 style="font-size:28px">খেলা চালু করা যায়নি</h1><div class="sub">ইন্টারনেট সংযোগ দেখে পাতাটা আবার খুলুন।<br><span id="errm" style="font-size:11px;opacity:.7"></span></div></div>
-<div id="rotate"><span style="font-size:60px">📱</span>ফোনটা আড়াআড়ি করে ধরুন</div>
+<div class="scr" id="shop"><h1 style="font-size:clamp(26px,7vh,46px)">Shop</h1><div class="sub" id="shopc"></div><div id="shopl"></div><button class="btn" id="shopx">Back</button></div>
+<div class="scr" id="set"><h1 style="font-size:clamp(26px,7vh,46px)">Settings</h1>
+ <label class="sl">Look sensitivity <input type="range" id="sSens" min="50" max="200" step="10"></label>
+ <label class="sl"><input type="checkbox" id="sLeft"> Left-handed layout (mirror buttons)</label>
+ <label class="sl"><input type="checkbox" id="sShadow"> Shadows on (reload the page after changing)</label>
+ <button class="btn" id="setx">Back</button></div>
+<div class="scr" id="onl"><h1 style="font-size:clamp(28px,8vh,52px)">Online Play</h1>
+ <div class="sub">Friends who enter the same room code play together (up to 4 players)</div>
+ <select id="omode" style="font:inherit;font-weight:700;font-size:16px;padding:10px;border-radius:12px;border:2px solid var(--gold);background:rgba(0,0,0,.55);color:#fff;margin:4px"><option value="dm">Deathmatch</option><option value="br">Battle Royale</option></select><br><input id="oname" maxlength="12" placeholder="Your name" autocomplete="off"><input id="ocode" maxlength="6" placeholder="Room code (e.g. 1234)" inputmode="numeric" autocomplete="off">
+ <div><button class="btn" id="ojoin">Join</button><button class="btn alt" id="oback">Back</button></div><div id="omsg"></div></div>
+<div id="err" class="scr"><h1 style="font-size:28px">Could not start the game</h1><div class="sub">Check your internet connection and reload the page.<br><span id="errm" style="font-size:11px;opacity:.7"></span></div></div>
+<div id="rotate"><span style="font-size:60px">📱</span>Please rotate your phone to landscape</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
@@ -179,7 +181,7 @@ const colliders=[];
 const HILLS=[[70,62,6,13],[-60,40,5,12],[-62,-50,7,14],[55,-60,5,11],[-10,86,4,9],[84,-8,4,10]];
 function groundY(x,z){let h=0;for(const[a,b,A,s]of HILLS){const dx=x-a,dz=z-b;h+=A*Math.exp(-(dx*dx+dz*dz)/(2*s*s))}
  const d=Math.hypot(x,z);if(d>ISLAND-12){const k=Math.min(1.8,(d-ISLAND+12)/12);h-=Math.pow(k,1.5)}return h}
-const floorFns=[];
+const floorFns=[],HUTS=[],PONDS=[],CONT=[],TOW=[];
 function floorAt(x,z,y){let b=groundY(x,z);for(const f of floorFns){const h=f(x,z);if(h!==null&&h<=y+.7&&h>b)b=h}return b}
 function terrainT(ox,oy,oz,dx,dy,dz,maxT){if(dy>=0&&oy>10)return maxT;let t0=0;
  for(let t=1;t<=maxT;t+=1.2){if(oy+dy*t<groundY(ox+dx*t,oz+dz*t)){let a=t0,b=t;for(let i=0;i<6;i++){const m=(a+b)/2;if(oy+dy*m<groundY(ox+dx*m,oz+dz*m))b=m;else a=m}return b}t0=t}
@@ -205,7 +207,7 @@ water.rotation.x=-Math.PI/2;water.position.y=-.9;world.add(water);
 const wp=water.geometry.attributes.position,wbase=Float32Array.from(wp.array);
 
 function box(w,h,d,m,x,y,z,parent){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;(parent||world).add(o);return o}
-function hut(x,z,ry,s=1){
+function hut(x,z,ry,s=1){HUTS.push([x,z]);
  const g=new THREE.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=ry;world.add(g);
  const w=6*s,d=5*s,h=2.6*s;
  box(w,h,d,R()>.5?mat.wall:mat.wall2,0,h/2,0,g);
@@ -240,7 +242,7 @@ function fence(x1,z1,x2,z2){const n=Math.ceil(Math.hypot(x2-x1,z2-z1)/1.6);for(l
 function boat(x,z,ry){const g=new THREE.Group();g.position.set(x,-.55,z);g.rotation.y=ry;world.add(g);
  box(1.8,.5,6.4,M('#7a5530'),0,.1,0,g);box(1.2,.35,5.6,M('#5a3a20'),0,.4,0,g);
  box(2,.12,2.6,mat.tin2,0,1.6,.5,g);for(const s of[-.9,.9])box(.1,1.3,.1,mat.wood,s,1,.5,g)}
-function pond(x,z,r){const p=new THREE.Mesh(new THREE.CircleGeometry(r,20),new THREE.MeshStandardMaterial({color:'#3a8a9a',roughness:.15,metalness:.5}));p.rotation.x=-Math.PI/2;p.position.set(x,groundY(x,z)+.03,z);world.add(p);colliders.push({x,z,r:r*.9})}
+function pond(x,z,r){PONDS.push([x,z,r]);const p=new THREE.Mesh(new THREE.CircleGeometry(r,20),new THREE.MeshStandardMaterial({color:'#3a8a9a',roughness:.15,metalness:.5}));p.rotation.x=-Math.PI/2;p.position.set(x,groundY(x,z)+.03,z);world.add(p);colliders.push({x,z,r:r*.9})}
 
 [[-30,-18,.4],[-12,-34,-.3],[24,-26,.9],[38,-4,1.6],[30,24,2.4],[6,36,3.3],[-26,26,-2.3],[-44,4,-1.2],[-8,-6,.2],[14,6,-.6],[70,-30,.7],[-70,-10,1.9],[45,-50,-.4],[-40,-55,2.7],[20,60,3.0],[-35,62,.2],[75,25,-1.0],[-82,5,1.4],[30,-62,1.1],[-20,45,2.1]].forEach(([x,z,r],i)=>hut(x,z,r,i===8?1.15:1));
 pond(-18,-26,5);pond(20,32,4);
@@ -250,12 +252,12 @@ for(let i=0;i<120;i++){const a=R()*6.283,d=8+R()*(ISLAND-14),x=Math.cos(a)*d,z=M
 for(let i=0;i<10;i++){const a=i*1.1+.4,d=22+R()*60,x=Math.cos(a)*d,z=Math.sin(a)*d;if(!colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3))haystack(x,z)}
 fence(-20,-6,-20,12);fence(-20,12,-34,12);fence(20,-14,34,-14);fence(34,-14,34,-6);
 
-// কন্টেইনার ও টাওয়ার
+// containers and towers
 {const cm=[M('#b5452f'),M('#2f6fa8'),M('#4f8a4a'),M('#d1a22f')];
  [[48,12,0],[52,18,1.57],[-18,-58,.4],[-14,-55,1.97],[62,-22,.8],[-48,-30,2.2],[10,-52,0],[-58,24,1.2],[28,48,.3],[-75,-40,.5],[90,-45,1.0],[-25,78,0]].forEach(([x,z,ry],i)=>{
-  const y=groundY(x,z),m=box(6,2.6,2.4,cm[i%4],x,y+1.3,z);m.rotation.y=ry;
+  CONT.push([x,z,ry]);const y=groundY(x,z),m=box(6,2.6,2.4,cm[i%4],x,y+1.3,z);m.rotation.y=ry;
   for(const o of[-2,0,2])colliders.push({x:x+Math.cos(ry)*o,z:z-Math.sin(ry)*o,r:1.4})})}
-function tower(tx,tz,dir,roof){
+function tower(tx,tz,dir,roof){TOW.push([tx,tz]);
  const gy=groundY(tx,tz),H=4.2,top=gy+H,g=new THREE.Group();g.position.set(tx,gy,tz);world.add(g);
  box(7,.4,7,mat.wood,0,H-.2,0,g);
  for(const[a,b]of[[-3.1,-3.1],[3.1,-3.1],[-3.1,3.1],[3.1,3.1]]){box(.35,H,.35,mat.wood,a,H/2,b,g);colliders.push({x:tx+a,z:tz+b,r:.4})}
@@ -295,13 +297,13 @@ function makePlayer(shirtC,idx=0){
  const cap=(m,r,l,x,y,z,p,sz=1)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,2,7),m);o.position.set(x,y,z);o.scale.z=sz;o.castShadow=true;(p||g).add(o);return o};
  const sph=(m,r,x,y,z,p,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;(p||g).add(o);return o};
  const body=new THREE.Group();body.position.y=1.0;g.add(body);
- cap(shirtM,.3,.34,0,.56,0,body,.66);                 // ধড়
- cap(pants,.29,.08,0,.06,0,body,.68);                  // কোমর
- sh(MM('#2a1c12'),.64,.07,.38,0,.2,0,body);            // বেল্ট
+ cap(shirtM,.3,.34,0,.56,0,body,.66);                 // torso
+ cap(pants,.29,.08,0,.06,0,body,.68);                  // waist
+ sh(MM('#2a1c12'),.64,.07,.38,0,.2,0,body);            // belt
  const vest=sh(MM('#5b6b4a'),.7,.62,.44,0,.62,0,body);vest.visible=false;
  const pack=sh(MM(['#7a4a2a','#2f5d3a','#34495e','#8a2f2f','#5a4a7a','#3f3f3f','#7a6a2a'][idx%7]),.44,.52,.2,0,.62,-.3,body);
  const head=new THREE.Group();head.position.y=1.28;body.add(head);
- sh(skin,.12,.12,.12,0,-.2,0,head);                    // গলা
+ sh(skin,.12,.12,.12,0,-.2,0,head);                    // neck
  sph(skin,.2,0,0,0,head,1,1.08,.95);
  sh(mat.eye,.05,.05,.02,.08,.03,.18,head);sh(mat.eye,.05,.05,.02,-.08,.03,.18,head);
  sh(MM('#9a6a44'),.04,.07,.05,0,-.02,.19,head);
@@ -375,7 +377,7 @@ function update(dt){
   const tf=Math.atan2(wx,wz);let d=tf-P.face;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;if(aimT<=0)P.face+=d*Math.min(1,dt*14);
  }else{const k=Math.max(0,1-dt*12);P.vx*=k;P.vz*=k}
  if(playing&&S.alive&&!S.over&&(jumpQ||keys.Space)&&P.ground){P.vy=7.4;P.ground=false}jumpQ=false;
- P.vy-=22*dt;if(P.drop)P.vy=-9;const yPrev=P.y;P.y+=P.vy*dt;{const fl=floorAt(P.x,P.z,Math.max(P.y,yPrev));if(P.y<=fl){P.y=fl;P.vy=0;P.ground=true;if(P.drop){P.drop=false;toast('নামলে!')}}else if(P.ground&&P.y-fl<.5){P.y=fl;P.vy=0}else if(P.y-fl>.05)P.ground=false}
+ P.vy-=22*dt;if(P.drop)P.vy=-9;const yPrev=P.y;P.y+=P.vy*dt;{const fl=floorAt(P.x,P.z,Math.max(P.y,yPrev));if(P.y<=fl){P.y=fl;P.vy=0;P.ground=true;if(P.drop){P.drop=false;toast('Landed!')}}else if(P.ground&&P.y-fl<.5){P.y=fl;P.vy=0}else if(P.y-fl>.05)P.ground=false}
  P.x+=P.vx*dt;P.z+=P.vz*dt;
  if(P.y-groundY(P.x,P.z)<1.2)for(const c of colliders){const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz),m=c.r+.45;if(d<m&&d>0){P.x=c.x+dx/d*m;P.z=c.z+dz/d*m}}
  const dc=Math.hypot(P.x,P.z),lim=ISLAND-1.5;if(dc>lim){P.x*=lim/dc;P.z*=lim/dc}
@@ -399,7 +401,7 @@ function update(dt){
 }
 
 /* ---------- combat ---------- */
-const bn=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const bn=n=>String(n);
 let AC=null;
 function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
 function noise(dur,f0,f1,vol){if(!AC)return;const n=Math.floor(AC.sampleRate*dur),buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
@@ -413,11 +415,11 @@ function snd(t,v=1){if(!AC||v<.03)return;
  else if(t==='kill'){tone(600,1200,.15,.25*v,'triangle')}
  else if(t==='end'){tone(400,800,.4,.3,'triangle')}}
 
-const NAMES=['রহিম','করিম','সুমন','জবা','মিতু','সালমা','রনি','হাসান','নাসির','রুনা','তানভীর','শিউলি','কামাল','পারভিন','জাহিদ'],COLS=['#2e86c1','#8e44ad','#1e8449','#d68910','#566573','#c0392b','#16a085','#2c3e50','#a04000','#117a65','#7d3c98','#b7950b','#34495e','#cb4335','#1f618d'];
+const NAMES=['Rahim','Karim','Sumon','Joba','Mitu','Salma','Roni','Hasan','Nasir','Runa','Tanvir','Shiuli','Kamal','Parvin','Zahid'],COLS=['#2e86c1','#8e44ad','#1e8449','#d68910','#566573','#c0392b','#16a085','#2c3e50','#a04000','#117a65','#7d3c98','#b7950b','#34495e','#cb4335','#1f618d'];
 const WIN_KILLS=10,MATCH_T=180,MAG=30;
 const S={hp:100,alive:true,ammo:MAG,reserve:120,reload:0,fireT:0,kills:0,deaths:0,respT:0,firing:false,over:false,time:MATCH_T,freeze:false};
 let aimT=0;
-const me={isMe:true,name:'তুমি',get kills(){return S.kills},set kills(v){S.kills=v},get x(){return P.x},get z(){return P.z},get y(){return P.y-P.cr*.6},get alive(){return S.alive}};
+const me={isMe:true,name:'You',get kills(){return S.kills},set kills(v){S.kills=v},get x(){return P.x},get z(){return P.z},get y(){return P.y-P.cr*.6},get alive(){return S.alive}};
 const bots=[];let activeBots=[];
 const spawnPts=[];for(let i=0;i<24;i++){const a=i/24*6.283+.3,d=40+(i%4)*14;const x=Math.cos(a)*d,z=Math.sin(a)*d;if(!colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2))spawnPts.push([x,z])}
 function farSpawn(){let best=spawnPts[0],bd=-1;for(let k=0;k<6;k++){const q=spawnPts[(Math.random()*spawnPts.length)|0];let m=1e9;for(const e of[me,...others()])if(e.alive)m=Math.min(m,Math.hypot(e.x-q[0],e.z-q[1]));if(m>bd){bd=m;best=q}}return best}
@@ -449,7 +451,7 @@ function damage(t,amt,by){
  if(S.over||!t.alive)return;
  if(t.isMe&&P.drop)return;
  if(t.isMe){amt=absorb(amt,by);S.healT=0;showArrow(by);S.hp=Math.max(0,S.hp-amt);$('vig').style.opacity=Math.min(1,.5+amt/20);setTimeout(()=>{$('vig').style.opacity=S.hp<30?.5:0},250);snd('hurt');
-  if(S.hp<=0){S.alive=false;S.deaths++;S.respT=3;S.firing=false;$('dead').style.display='block';feed((by.name||'বট')+' → তুমি');by.kills++;if(ONLINE)netSend('dead',{by:by.id,bn:by.name,to:myName})}}
+  if(S.hp<=0){S.alive=false;S.deaths++;S.respT=3;S.firing=false;$('dead').style.display='block';feed((by.name||'Bot')+' → You');by.kills++;if(ONLINE)netSend('dead',{by:by.id,bn:by.name,to:myName})}}
  else{t.hp-=amt;if(t.hp<=0){t.alive=false;t.dead=0;by.kills++;feed(by.name+' → '+t.name);if(by.isMe){snd('kill');earn(BR?15:10)}}}
  if(!BR&&by.kills>=WIN_KILLS)endMatch();
 }
@@ -514,25 +516,25 @@ function animBot(b,dt){
 }
 function hudUpdate(){
  $('hpf').style.transform='scaleX('+S.hp/100+')';$('hpf').classList.toggle('low',S.hp<30);const ht=bn(Math.ceil(S.hp));if($('hpt').textContent!==ht)$('hpt').textContent=ht;
- const at=S.reload>0?'রিলোড হচ্ছে…':W[S.w].n+' '+bn(S.ammo)+' / '+bn(S.reserve);if($('ammo').textContent!==at)$('ammo').textContent=at;
- const t=Math.max(0,Math.ceil(S.time)),mt=BR?zoneBanner():ONLINE?'অনলাইন · '+bn(remotes.size+1)+' জন':bn(String((t/60)|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));if($('mtime').textContent!==mt)$('mtime').textContent=mt;
- let sc;if(BR){sc='নিরাপদ এলাকার ব্যাস '+bn(Math.round(zoneR*2))+' মি'}else if(ONLINE){sc='ঘর '+roomCode+' · তুমি '+bn(S.kills)+[...remotes.values()].map(x=>' · '+x.name+' '+bn(x.kills)).join('')+' · লক্ষ্য '+bn(WIN_KILLS)}else{const top=bots.reduce((a,b)=>b.kills>a.kills?b:a,bots[0]);sc='তুমি '+bn(S.kills)+' · সেরা বট ('+top.name+') '+bn(top.kills)+' · লক্ষ্য '+bn(WIN_KILLS)}if($('score').textContent!==sc)$('score').textContent=sc;
+ const at=S.reload>0?'Reloading…':W[S.w].n+' '+bn(S.ammo)+' / '+bn(S.reserve);if($('ammo').textContent!==at)$('ammo').textContent=at;
+ const t=Math.max(0,Math.ceil(S.time)),mt=BR?zoneBanner():ONLINE?'Online · '+bn(remotes.size+1)+' players':bn(String((t/60)|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));if($('mtime').textContent!==mt)$('mtime').textContent=mt;
+ let sc;if(BR){sc='Safe zone diameter '+bn(Math.round(zoneR*2))+' m'}else if(ONLINE){sc='Room '+roomCode+' · You '+bn(S.kills)+[...remotes.values()].map(x=>' · '+x.name+' '+bn(x.kills)).join('')+' · Goal '+bn(WIN_KILLS)}else{const top=bots.reduce((a,b)=>b.kills>a.kills?b:a,bots[0]);sc='You '+bn(S.kills)+' · Top bot ('+top.name+') '+bn(top.kills)+' · Goal '+bn(WIN_KILLS)}if($('score').textContent!==sc)$('score').textContent=sc;
 }
 function endMatch(rank){
  if(S.over)return;S.over=true;S.firing=false;try{document.exitPointerLock?.()}catch(e){}
  if(BR){const win=[me,...others()].find(e=>e.alive);
-  $('endt').textContent=(rank===1&&S.alive)?'তুমিই চ্যাম্পিয়ন!':(win&&!win.isMe?win.name+' জিতেছে':'তুমি বাদ পড়েছ');
-  $('endb').textContent=(rank?'তোমার স্থান: '+bn(rank)+' · ':'')+'মারা: '+bn(S.kills)}
+  $('endt').textContent=(rank===1&&S.alive)?'You are the champion!':(win&&!win.isMe?win.name+' wins':'You were eliminated');
+  $('endb').textContent=(rank?'Your place: '+bn(rank)+' · ':'')+'Kills: '+bn(S.kills)}
  else{const all=[me,...others()].sort((a,b)=>b.kills-a.kills),win=all[0];
-  $('endt').textContent=win===me?'তুমি জিতেছ!':win.name+' জিতেছে';
-  $('endb').innerHTML='তুমি: '+bn(S.kills)+' মারা, '+bn(S.deaths)+' মরা<br>'+all.slice(0,4).map(e=>e.name+' '+bn(e.kills)).join(' · ')}
- {let bo;if(BR)bo=(rank===1&&S.alive)?60:(rank&&rank<=3)?25:5;else bo=(S.kills>=Math.max(...others().map(e=>e.kills)))?40:5;earn(bo);$('endb').innerHTML+='<br>🪙 +'+bn(S.earned)+' কয়েন (মোট '+bn(SV.coins)+')'}
+  $('endt').textContent=win===me?'You win!':win.name+' wins';
+  $('endb').innerHTML='You: '+bn(S.kills)+' kills, '+bn(S.deaths)+' deaths<br>'+all.slice(0,4).map(e=>e.name+' '+bn(e.kills)).join(' · ')}
+ {let bo;if(BR)bo=(rank===1&&S.alive)?60:(rank&&rank<=3)?25:5;else bo=(S.kills>=Math.max(...others().map(e=>e.kills)))?40:5;earn(bo);$('endb').innerHTML+='<br>🪙 +'+bn(S.earned)+' coins (total '+bn(SV.coins)+')'}
  $('end').classList.add('on');snd('end');
 }
 function resetMatch(){
  S.hp=100;S.alive=true;loadout();S.kills=0;S.deaths=0;S.over=false;S.time=MATCH_T;
  S.earned=0;const nb=BR?15:7;bots.forEach((b,i)=>{b.on=i<nb});activeBots=bots.filter(b=>b.on);
- {const q=farSpawn();P.x=q[0];P.z=q[1];P.vx=P.vz=0;if(BR){const a=Math.random()*6.283,d=Math.random()*60;P.x=Math.cos(a)*d;P.z=Math.sin(a)*d;P.y=70;P.vy=0;P.ground=false;P.drop=true;toast('প্যারাশুটে নামছ — WASD দিয়ে দিক ঠিক করো')}else P.drop=false}
+ {const q=farSpawn();P.x=q[0];P.z=q[1];P.vx=P.vz=0;if(BR){const a=Math.random()*6.283,d=Math.random()*60;P.x=Math.cos(a)*d;P.z=Math.sin(a)*d;P.y=70;P.vy=0;P.ground=false;P.drop=true;toast('Parachuting in — steer with WASD')}else P.drop=false}
  bots.forEach(b=>{b.kills=0;if(b.on)reviveBot(b);b.g.visible=!ONLINE&&b.on});$('end').classList.remove('on');$('dead').style.display='none';$('feed').innerHTML='';
  brReset();
 }
@@ -569,14 +571,14 @@ $('again').onclick=()=>{if(ONLINE)netSend('reset',{});resetMatch()};
 /* ---------- online (Supabase Realtime) ---------- */
 const SB_URL='https://vpmhvjhuqggtybsadqzi.supabase.co',SB_KEY='sb_publishable_R30G-CiuX8zbA0dCQ0cEMg_QxoLnfQL';
 const MAXP=4;
-let ONLINE=false,ch=null,sbc=null,roomCode='',myName='যোদ্ধা',sendT=0;
+let ONLINE=false,ch=null,sbc=null,roomCode='',myName='Warrior',sendT=0;
 const myId=Math.random().toString(36).slice(2,8);
 const remotes=new Map();
 const others=()=>ONLINE?[...remotes.values()]:activeBots;
 const hashCol=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%COLS.length};
 function netSend(event,payload){if(ch)try{ch.send({type:'broadcast',event,payload})}catch(e){}}
-function getRemote(id,name){let r=remotes.get(id);if(!r){const g=makePlayer(COLS[hashCol(id)],hashCol(id)+3);scene.add(g);r={id,name:String(name||'যোদ্ধা').slice(0,12),g,x:0,z:0,y:0,tx:0,tz:0,ty:0,face:0,tf:0,alive:true,kills:0,deaths:0,vx:0,vz:0,walk:0,dead:0,isMe:false,isRemote:true,seen:performance.now(),first:true};remotes.set(id,r);feed(r.name+' ঢুকেছে')}return r}
-function dropRemote(id){const r=remotes.get(id);if(!r)return;scene.remove(r.g);remotes.delete(id);feed(r.name+' বেরিয়ে গেছে')}
+function getRemote(id,name){let r=remotes.get(id);if(!r){const g=makePlayer(COLS[hashCol(id)],hashCol(id)+3);scene.add(g);r={id,name:String(name||'Warrior').slice(0,12),g,x:0,z:0,y:0,tx:0,tz:0,ty:0,face:0,tf:0,alive:true,kills:0,deaths:0,vx:0,vz:0,walk:0,dead:0,isMe:false,isRemote:true,seen:performance.now(),first:true};remotes.set(id,r);feed(r.name+' joined')}return r}
+function dropRemote(id){const r=remotes.get(id);if(!r)return;scene.remove(r.g);remotes.delete(id);feed(r.name+' left')}
 function onState(p){if(!p||p.i===myId)return;const r=getRemote(p.i,p.n);r.seen=performance.now();r.tx=+p.x||0;r.tz=+p.z||0;r.ty=+p.y||0;r.tf=+p.f||0;r.kills=p.k|0;r.deaths=p.d|0;r.w=WORDER[p.w|0]||'rifle';r.h=p.h|0;if(typeof p.c==='string'&&/^#[0-9a-f]{6}$/i.test(p.c))r.g.userData.shirt.color.set(p.c);
  if(r.first){r.x=r.tx;r.z=r.tz;r.face=r.tf;r.first=false}
  if(r.alive&&!p.a){r.dead=0}if(!r.alive&&p.a){r.g.rotation.x=0;r.g.position.y=0}r.alive=!!p.a}
@@ -587,16 +589,16 @@ async function joinRoom(code,name){
  ch.on('broadcast',{event:'st'},({payload})=>onState(payload))
   .on('broadcast',{event:'shot'},({payload:p})=>{if(!p)return;tracer(new THREE.Vector3(p.a,p.b,p.c),new THREE.Vector3(p.d,p.e,p.f));snd('shot',1/(1+Math.hypot(p.a-P.x,p.c-P.z)*.09))})
   .on('broadcast',{event:'gren'},({payload:p})=>{if(p&&isFinite(+p.x))spawnGren(+p.x,+p.y,+p.z,+p.vx,+p.vy,+p.vz,false)})
-  .on('broadcast',{event:'hit'},({payload:p})=>{if(!p||p.to!==myId||!S.alive||S.over)return;const r=remotes.get(p.by);damage(me,clamp(+p.dmg||0,0,200),{id:p.by,name:r?r.name:'কেউ',kills:0,x:r?r.x:undefined,z:r?r.z:undefined})})
-  .on('broadcast',{event:'dead'},({payload:p})=>{if(!p)return;if(p.by===myId){S.kills++;snd('kill');earn(BR?15:10);feed('তুমি → '+p.to)}else feed(p.bn+' → '+p.to)})
+  .on('broadcast',{event:'hit'},({payload:p})=>{if(!p||p.to!==myId||!S.alive||S.over)return;const r=remotes.get(p.by);damage(me,clamp(+p.dmg||0,0,200),{id:p.by,name:r?r.name:'Someone',kills:0,x:r?r.x:undefined,z:r?r.z:undefined})})
+  .on('broadcast',{event:'dead'},({payload:p})=>{if(!p)return;if(p.by===myId){S.kills++;snd('kill');earn(BR?15:10);feed('You → '+p.to)}else feed(p.bn+' → '+p.to)})
   .on('broadcast',{event:'pick'},({payload:p})=>{const L=p&&loot.find(l=>l.id===p.id);if(L&&L.on)takeLoot(L,false)})
   .on('broadcast',{event:'reset'},()=>{if(ONLINE)resetMatch()})
   .on('presence',{event:'leave'},({key})=>dropRemote(key));
- await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('সংযোগ হয়নি')),12000);ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);res()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(to);rej(new Error(st))}})});
+ await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('Connection failed')),12000);ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);res()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(to);rej(new Error(st))}})});
  await ch.track({n:name,t:Date.now()});
  await new Promise(r=>setTimeout(r,700));
  const n=Object.keys(ch.presenceState()).length;
- if(n>MAXP){await leaveRoom();throw new Error('ঘর ভর্তি (সর্বোচ্চ '+MAXP+' জন)')}
+ if(n>MAXP){await leaveRoom();throw new Error('Room is full (max '+MAXP+' players)')}
  ONLINE=true;roomCode=code;myName=name;bots.forEach(b=>b.g.visible=false);
 }
 async function leaveRoom(){try{if(ch)await ch.unsubscribe()}catch(e){}try{sbc&&sbc.removeAllChannels()}catch(e){}ch=null;ONLINE=false}
@@ -617,11 +619,11 @@ function netTick(dt){
 }
 
 /* ---------- weapons, loot, battle royale ---------- */
-const W={pistol:{n:'পিস্তল',dmg:18,head:36,rate:.3,mag:12,spread:.004,pellets:1,reload:1.1,res:36},
- rifle:{n:'রাইফেল',dmg:24,head:50,rate:.11,mag:30,spread:.006,pellets:1,reload:1.6,res:90},
- shotgun:{n:'শটগান',dmg:11,head:11,rate:.85,mag:6,spread:.05,pellets:8,reload:2.2,res:18},
- sniper:{n:'স্নাইপার',dmg:85,head:150,rate:1.3,mag:5,spread:.0006,pellets:1,reload:2.4,res:10},
- fist:{n:'মুষ্টি',dmg:25,head:25,rate:.5,mag:999,spread:0,pellets:1,reload:0,res:0}};
+const W={pistol:{n:'Pistol',dmg:18,head:36,rate:.3,mag:12,spread:.004,pellets:1,reload:1.1,res:36},
+ rifle:{n:'Rifle',dmg:24,head:50,rate:.11,mag:30,spread:.006,pellets:1,reload:1.6,res:90},
+ shotgun:{n:'Shotgun',dmg:11,head:11,rate:.85,mag:6,spread:.05,pellets:8,reload:2.2,res:18},
+ sniper:{n:'Sniper',dmg:85,head:150,rate:1.3,mag:5,spread:.0006,pellets:1,reload:2.4,res:10},
+ fist:{n:'Fist',dmg:25,head:25,rate:.5,mag:999,spread:0,pellets:1,reload:0,res:0}};
 const WORDER=['pistol','rifle','shotgun','sniper','fist'];
 S.w='rifle';S.inv={};
 function loadout(){S.inv={};if(BR){S.inv.pistol={ammo:12,reserve:24};S.w='pistol'}else{S.inv.rifle={ammo:30,reserve:120};S.inv.pistol={ammo:12,reserve:36};S.w='rifle'}
@@ -633,7 +635,7 @@ function addAmmo(){for(const w of WORDER){if(!S.inv[w])continue;const n=Math.cei
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1800)}
 
 let BR=false,forceBR=false,zoneClock=0,zoneAcc=0,zoneR=ISLAND-4;
-const ZONE={id:'zone',name:'জোন',kills:0};
+const ZONE={id:'zone',name:'Zone',kills:0};
 const PH=[{h:30,s:30,to:62},{h:20,s:25,to:34},{h:15,s:20,to:12}];
 function zoneRadius(t){let cur=ISLAND-4;for(const p of PH){if(t<p.h)return cur;t-=p.h;if(t<p.s)return cur+(p.to-cur)*t/p.s;t-=p.s;cur=p.to}return cur}
 const zoneMesh=new THREE.Mesh(new THREE.CylinderGeometry(1,1,40,64,1,true),new THREE.MeshBasicMaterial({color:0xff3b2f,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false,fog:false}));zoneMesh.position.y=15;zoneMesh.visible=false;scene.add(zoneMesh);
@@ -650,7 +652,7 @@ function genLoot(seed){
   m.position.set(x,groundY(x,z),z);lootGroup.add(m);loot.push({id:i,t,x,z,m,bx,on:true})});
 }
 function takeLoot(L,mine){L.on=false;L.m.visible=false;if(!mine)return;
- if(L.t==='med'){S.med++;toast('+ ওষুধ')}else if(L.t==='gren'){S.gren+=2;toast('+২ গ্রেনেড')}else if(L.t==='armor'){S.armor=50;toast('বর্ম পেয়েছ')}else if(L.t==='helmet'){S.helmet=true;toast('হেলমেট পেয়েছ')}else if(L.t==='ammo'){addAmmo();toast('+ গুলি')}else{addWeapon(L.t);toast(W[L.t].n+' পেয়েছ')}
+ if(L.t==='med'){S.med++;toast('+ Medkit')}else if(L.t==='gren'){S.gren+=2;toast('+2 grenades')}else if(L.t==='armor'){S.armor=50;toast('Got armor')}else if(L.t==='helmet'){S.helmet=true;toast('Got helmet')}else if(L.t==='ammo'){addAmmo();toast('+ Ammo')}else{addWeapon(L.t);toast('Picked up '+W[L.t].n)}
  snd('kill');if(ONLINE)netSend('pick',{id:L.id})}
 function aliveCount(){return (S.alive?1:0)+others().filter(e=>e.alive).length}
 function brCheck(){if(S.over||zoneClock<3)return;const ao=others().filter(e=>e.alive).length;
@@ -665,31 +667,60 @@ function brUpdate(dt){
   if(S.alive&&P.y-groundY(L.x,L.z)<1.5&&Math.hypot(P.x-L.x,P.z-L.z)<1.7)takeLoot(L,true)}
  brCheck();
 }
-function brReset(){zoneClock=0;zoneAcc=0;zoneR=ISLAND-4;zoneMesh.visible=BR;lootGroup.visible=BR;if(BR)genLoot(ONLINE?seedOf(roomCode):(Math.random()*1e9|0));$('dead').textContent=BR?'বাদ পড়েছ':'তুমি মারা গেছ'}
+function brReset(){zoneClock=0;zoneAcc=0;zoneR=ISLAND-4;zoneMesh.visible=BR;lootGroup.visible=BR;if(BR)genLoot(ONLINE?seedOf(roomCode):(Math.random()*1e9|0));$('dead').textContent=BR?'Eliminated':'You died'}
 
 /* ---------- HUD v2 (Free Fire style) ---------- */
 S.armor=0;S.helmet=false;S.med=2;S.healT=0;
 function absorb(a,by){if(by===ZONE)return a;if(S.helmet)a*=.85;if(S.armor>0){const ab=Math.min(S.armor,a*.6);S.armor-=ab;a-=ab}return a}
-function startHeal(){if(!playing||!S.alive||S.over||S.healT>0||S.med<=0||S.hp>=100)return;S.healT=1.6;toast('চিকিৎসা হচ্ছে…')}
+function startHeal(){if(!playing||!S.alive||S.over||S.healT>0||S.med<=0||S.hp>=100)return;S.healT=1.6;toast('Healing…')}
 const dar=$('darrow');
 function showArrow(by){if(!by||by===ZONE||by.x===undefined)return;const cs=Math.sin(yaw),cc=Math.cos(yaw),dx=by.x-P.x,dz=by.z-P.z,sx=dx*cc-dz*cs,sy=dx*cs+dz*cc;dar.style.transform='rotate('+Math.atan2(sx,-sy)+'rad)';dar.classList.remove('on');void dar.offsetWidth;dar.classList.add('on')}
 function dnum(t,d){const q=new THREE.Vector3(t.x,(t.y||0)+2.4,t.z).project(camera);if(q.z>1)return;const e=document.createElement('div');e.className='dn';e.textContent=Math.round(d);e.style.left=((q.x*.5+.5)*innerWidth)+'px';e.style.top=((-q.y*.5+.5)*innerHeight)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),800)}
-function zoneBanner(){let t=zoneClock,txt='শেষ নিরাপদ এলাকা',rem=0;for(const p of PH){if(t<p.h){txt='নিরাপদ এলাকা ছোট হবে';rem=p.h-t;break}t-=p.h;if(t<p.s){txt='এলাকা ছোট হচ্ছে';rem=p.s-t;break}t-=p.s}
+function zoneBanner(){let t=zoneClock,txt='Final safe zone',rem=0;for(const p of PH){if(t<p.h){txt='Zone shrinks in';rem=p.h-t;break}t-=p.h;if(t<p.s){txt='Zone shrinking';rem=p.s-t;break}t-=p.s}
  const r=Math.ceil(rem);return '⚠ '+txt+' '+bn(String((r/60)|0).padStart(2,'0')+':'+String(r%60).padStart(2,'0'))}
 // minimap
 const mmc=$('mm'),mg=mmc.getContext('2d');let mmN=0;
+let mapImg=null;
+function bakeMap(){
+ const N=360,R=ISLAND+6,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N),d=im.data;
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i/N*2-1)*R,z=(j/N*2-1)*R,h=groundY(x,z),dd=Math.hypot(x,z)/ISLAND;let r,gg,b;
+  if(dd>1||h<-.9){r=29;gg=79;b=110}else if(dd>.86){r=216;gg=191;b=138}
+  else{const sl=(groundY(x+1.5,z+1.5)-groundY(x-1.5,z-1.5))*.5,t=clamp(h/7,0,1);r=96+t*95+sl*40;gg=150+t*45+sl*32;b=56+t*60+sl*24}
+  const k=(j*N+i)*4;d[k]=clamp(r,0,255);d[k+1]=clamp(gg,0,255);d[k+2]=clamp(b,0,255);d[k+3]=255}
+ g.putImageData(im,0,0);
+ const k=N/(2*R),T=(x,z)=>[(x+R)*k,(z+R)*k];
+ g.fillStyle='#3a8a9a';for(const[x,z,r]of PONDS){const[a,b]=T(x,z);g.beginPath();g.arc(a,b,r*k,0,7);g.fill()}
+ g.fillStyle='#7a4a26';g.strokeStyle='#2b1a0c';g.lineWidth=1;for(const[x,z]of HUTS){const[a,b]=T(x,z);g.fillRect(a-4,b-4,8,8);g.strokeRect(a-4,b-4,8,8)}
+ g.fillStyle='#e07b39';for(const[x,z,ry]of CONT){const[a,b]=T(x,z);g.save();g.translate(a,b);g.rotate(-ry);g.fillRect(-6,-2.5,12,5);g.restore()}
+ g.fillStyle='#ffd23c';g.strokeStyle='#000';for(const[x,z]of TOW){const[a,b]=T(x,z);g.beginPath();g.moveTo(a,b-6);g.lineTo(a+6,b);g.lineTo(a,b+6);g.lineTo(a-6,b);g.closePath();g.fill();g.stroke()}
+ mapImg=cv}
+function tri(g,x,y,a,s,fill,stroke){g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-s);g.lineTo(s*.75,s*.8);g.lineTo(-s*.75,s*.8);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}g.restore()}
+const LOOTC={shotgun:'#ff8a3c',rifle:'#ffd23c',sniper:'#c86bff',ammo:'#6bd0ff',med:'#58e07a',armor:'#9aa7b5',helmet:'#e0c070',gren:'#4caf50'};
 function drawMap(){
- const SZ=mmc.width,c=SZ/2,sc=c/48,cs=Math.cos(yaw),sn=Math.sin(yaw);
+ if(!mapImg)bakeMap();
+ const SZ=mmc.width,c=SZ/2,sc=c/60,cs=Math.cos(yaw),sn=Math.sin(yaw),R=ISLAND+6;
  const tx=(x,z)=>{const dx=x-P.x,dz=z-P.z;return[c+(dx*cs-dz*sn)*sc,c+(dx*sn+dz*cs)*sc]};
- mg.clearRect(0,0,SZ,SZ);mg.fillStyle='#1d4f6e';mg.fillRect(0,0,SZ,SZ);
- let o=tx(0,0);mg.fillStyle='#d8bf8a';mg.beginPath();mg.arc(o[0],o[1],ISLAND*sc,0,7);mg.fill();
- mg.fillStyle='#78ad45';mg.beginPath();mg.arc(o[0],o[1],(ISLAND-6)*sc,0,7);mg.fill();
- mg.fillStyle='#8a5a30';for(const k of colliders){if(k.r<2.5)continue;const q=tx(k.x,k.z);mg.fillRect(q[0]-3,q[1]-3,6,6)}
+ mg.setTransform(1,0,0,1,0,0);mg.fillStyle='#1d4f6e';mg.fillRect(0,0,SZ,SZ);
+ mg.setTransform(cs*sc,sn*sc,-sn*sc,cs*sc,c-sc*(cs*P.x-sn*P.z),c-sc*(sn*P.x+cs*P.z));
+ mg.drawImage(mapImg,-R,-R,2*R,2*R);mg.setTransform(1,0,0,1,0,0);
+ const o=tx(0,0);
  if(BR){mg.strokeStyle='#ff3b2f';mg.lineWidth=3;mg.beginPath();mg.arc(o[0],o[1],zoneR*sc,0,7);mg.stroke();
-  for(const L of loot){if(!L.on)continue;const q=tx(L.x,L.z);mg.fillStyle={shotgun:'#ff8a3c',rifle:'#ffd23c',sniper:'#c86bff',ammo:'#6bd0ff',med:'#58e07a',armor:'#9aa7b5',helmet:'#e0c070',gren:'#4caf50'}[L.t];mg.fillRect(q[0]-2,q[1]-2,4,4)}}
- for(const e of others()){if(!e.alive)continue;const q=tx(e.x,e.z);if(Math.hypot(q[0]-c,q[1]-c)>c)continue;mg.fillStyle='#ff4040';mg.beginPath();mg.arc(q[0],q[1],4,0,7);mg.fill()}
- mg.fillStyle='#fff';mg.strokeStyle='#000';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(c,c-9);mg.lineTo(c+6,c+6);mg.lineTo(c-6,c+6);mg.closePath();mg.fill();mg.stroke();
-}
+  for(const L of loot){if(!L.on)continue;const q=tx(L.x,L.z);mg.fillStyle=LOOTC[L.t]||'#fff';mg.fillRect(q[0]-2.5,q[1]-2.5,5,5)}}
+ mg.fillStyle='rgba(255,255,255,.14)';mg.beginPath();mg.moveTo(c,c);mg.arc(c,c,c-4,-Math.PI/2-.62,-Math.PI/2+.62);mg.closePath();mg.fill();
+ for(const e of others()){if(!e.alive)continue;const q=tx(e.x,e.z),dx=q[0]-c,dy=q[1]-c;
+  if(Math.hypot(dx,dy)<c-7){mg.fillStyle='#ff2020';mg.strokeStyle='#fff';mg.lineWidth=2;mg.beginPath();mg.arc(q[0],q[1],6,0,7);mg.fill();mg.stroke()}
+  else if(Math.hypot(e.x-P.x,e.z-P.z)<130){const a=Math.atan2(dy,dx);tri(mg,c+Math.cos(a)*(c-9),c+Math.sin(a)*(c-9),a+Math.PI/2,8,'#ff4040','#fff')}}
+ tri(mg,c,c,0,9,'#fff','#000')}
+function drawFull(){
+ if(!mapImg)bakeMap();
+ const cv=$('fmap'),g=cv.getContext('2d'),W=cv.width,R=ISLAND+6,k=W/(2*R),T=(x,z)=>[(x+R)*k,(z+R)*k];
+ g.clearRect(0,0,W,W);g.drawImage(mapImg,0,0,W,W);
+ if(BR){const o=T(0,0);g.strokeStyle='#ff3b2f';g.lineWidth=4;g.beginPath();g.arc(o[0],o[1],zoneR*k,0,7);g.stroke();
+  for(const L of loot){if(!L.on)continue;const q=T(L.x,L.z);g.fillStyle=LOOTC[L.t]||'#fff';g.fillRect(q[0]-3,q[1]-3,6,6)}}
+ for(const e of others()){if(!e.alive||Math.hypot(e.x-P.x,e.z-P.z)>90)continue;const q=T(e.x,e.z);g.fillStyle='#ff2020';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],7,0,7);g.fill();g.stroke()}
+ const p=T(P.x,P.z);tri(g,p[0],p[1],Math.atan2(-Math.cos(yaw),-Math.sin(yaw))+Math.PI/2,11,'#fff','#000');
+ g.fillStyle='#fff';g.font='bold 22px sans-serif';g.textAlign='center';g.fillText('N',W/2,26)}
+function toggleFull(){if(!playing)return;const el=$('fmapw');el.classList.toggle('on');if(el.classList.contains('on'))drawFull()}
 // compass
 const cpc=$('cmp'),cg=cpc.getContext('2d');
 function drawCompass(){
@@ -698,26 +729,26 @@ function drawCompass(){
  cg.font='bold 17px sans-serif';cg.textAlign='center';cg.fillStyle='#fff';cg.strokeStyle='#fff';cg.lineWidth=2;
  for(let a=Math.floor((hd-70)/15)*15;a<=hd+70;a+=15){const x=w/2+(a-hd)*pxd,n=((a%360)+360)%360;
   cg.globalAlpha=.9;cg.beginPath();cg.moveTo(x,h-14);cg.lineTo(x,h-6);cg.stroke();
-  const lab={0:'উ',90:'পূ',180:'দ',270:'প'}[n];if(lab){cg.fillStyle='#ffd36b';cg.fillText(lab,x,h-18)}else if(n%30===0){cg.fillStyle='#fff';cg.font='bold 13px sans-serif';cg.fillText(String(n),x,h-18);cg.font='bold 17px sans-serif'}}
+  const lab={0:'N',90:'E',180:'S',270:'W'}[n];if(lab){cg.fillStyle='#ffd36b';cg.fillText(lab,x,h-18)}else if(n%30===0){cg.fillStyle='#fff';cg.font='bold 13px sans-serif';cg.fillText(String(n),x,h-18);cg.font='bold 17px sans-serif'}}
  cg.globalAlpha=1;cg.fillStyle='#ffd36b';cg.beginPath();cg.moveTo(w/2-6,2);cg.lineTo(w/2+6,2);cg.lineTo(w/2,11);cg.fill();
 }
 // weapon panel
 let wsig='';
 function weaponPanel(){const sig=S.w+S.ammo+'/'+S.reserve+S.reload+WORDER.map(w=>S.inv[w]?1:0).join('');if(sig===wsig)return;wsig=sig;
- $('wammo').textContent=S.w==='fist'?'∞':S.reload>0?'রিলোড…':bn(S.ammo)+' / '+bn(S.reserve);$('wname').textContent=W[S.w].n;
+ $('wammo').textContent=S.w==='fist'?'∞':S.reload>0?'Reloading…':bn(S.ammo)+' / '+bn(S.reserve);$('wname').textContent=W[S.w].n;
  $('wslots').innerHTML=WORDER.filter(w=>S.inv[w]).map(w=>'<div class="ws'+(w===S.w?' cur':'')+'" data-w="'+w+'">'+W[w].n+'<b>'+(w==='fist'?'∞':bn(w===S.w?S.ammo:S.inv[w].ammo))+'</b></div>').join('')}
 $('wslots').addEventListener('pointerdown',e=>{const d=e.target.closest('.ws');if(d){e.preventDefault();switchTo(d.dataset.w)}});
 function hud2Update(dt){
- if(S.healT>0&&S.alive){S.healT-=dt;if(S.healT<=0){S.med--;S.hp=Math.min(100,S.hp+50);toast('+৫০ স্বাস্থ্য')}}
- if((mmN++&1)===0)drawMap();drawCompass();weaponPanel();
- const bd=BR?'বেঁচে '+bn(aliveCount())+'  |  মারা '+bn(S.kills):'মারা '+bn(S.kills)+' / '+bn(WIN_KILLS);if($('badge').textContent!==bd)$('badge').textContent=bd;
- const gr=(S.armor>0?'🛡 বর্ম '+bn(Math.ceil(S.armor)):'')+(S.helmet?'  ⛑ হেলমেট':'')+'  💣 '+bn(S.gren);if($('gear').textContent!==gr)$('gear').textContent=gr;
+ if(S.healT>0&&S.alive){S.healT-=dt;if(S.healT<=0){S.med--;S.hp=Math.min(100,S.hp+50);toast('+50 health')}}
+ if((mmN++&1)===0)drawMap();if($('fmapw').classList.contains('on')&&(mmN&3)===0)drawFull();drawCompass();weaponPanel();
+ const bd=BR?'Alive '+bn(aliveCount())+'  |  Kills '+bn(S.kills):'Kills '+bn(S.kills)+' / '+bn(WIN_KILLS);if($('badge').textContent!==bd)$('badge').textContent=bd;
+ const gr=(S.armor>0?'🛡 Armor '+bn(Math.ceil(S.armor)):'')+(S.helmet?'  ⛑ Helmet':'')+'  💣 '+bn(S.gren);if($('gear').textContent!==gr)$('gear').textContent=gr;
  const hb='💊 '+bn(S.med);if($('bHeal').textContent!==hb)$('bHeal').textContent=hb;
 }
 addEventListener('keydown',e=>{if(e.code==='KeyH')startHeal()});
 $('bHeal').addEventListener('touchstart',e=>{e.preventDefault();startHeal()},{passive:false});
 
-/* ---------- ধাপ খ: বসা, স্কোপ, গ্রেনেড, মুষ্টি ---------- */
+/* ---------- phase B: crouch, scope, grenade, fist ---------- */
 P.cr=0;P.crTarget=false;P.ads=false;P.adsT=0;S.gren=2;S.grT=0;
 const scopeEl=$('scope'),crossEl=$('cross');
 function toggleCrouch(){if(!playing||!S.alive)return;P.crTarget=!P.crTarget;$('bCrouch').classList.toggle('on',P.crTarget)}
@@ -735,7 +766,7 @@ function explode(g){
  const R=6;
  for(const e of others()){if(!e.alive)continue;const d=Math.hypot(e.x-g.x,e.z-g.z);if(d<R){const dm=Math.round(100*(1-d/R));
   if(dm<=0)continue;dnum(e,dm);if(e.isRemote)netSend('hit',{to:e.id,by:myId,dmg:dm});else damage(e,dm,me)}}
- if(S.alive){const d=Math.hypot(P.x-g.x,P.z-g.z);if(d<R){const dm=Math.round(60*(1-d/R));if(dm>0)damage(me,dm,{id:'self',name:'নিজের গ্রেনেড',kills:0})}}
+ if(S.alive){const d=Math.hypot(P.x-g.x,P.z-g.z);if(d<R){const dm=Math.round(60*(1-d/R));if(dm>0)damage(me,dm,{id:'self',name:'Own grenade',kills:0})}}
 }
 function phaseBUpdate(dt){
  S.grT-=dt;
@@ -750,7 +781,8 @@ function phaseBUpdate(dt){
  {const u=player.userData;u.chute.visible=!!P.drop;u.setGun(S.w);u.vest.visible=S.armor>0;u.helm.visible=S.helmet}
  if(S.w==='fist'){player.userData.armR.rotation.x=S.fireT>.3?-2.5:-1.3}
 }
-addEventListener('keydown',e=>{if(e.code==='KeyC')toggleCrouch();if(e.code==='KeyG')throwGren()});
+$('mmw').addEventListener('touchstart',e=>{e.preventDefault();toggleFull()},{passive:false});$('mmw').addEventListener('click',toggleFull);$('fmapw').addEventListener('click',toggleFull);
+addEventListener('keydown',e=>{if(e.code==='KeyM')toggleFull();if(e.code==='Escape'&&$('fmapw').classList.contains('on'))toggleFull();if(e.code==='KeyC')toggleCrouch();if(e.code==='KeyG')throwGren()});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{if(e.button===2)setADS(true)});
 addEventListener('mouseup',e=>{if(e.button===2)setADS(false)});
@@ -758,7 +790,7 @@ $('bADS').addEventListener('touchstart',e=>{e.preventDefault();setADS(!P.ads)},{
 $('bCrouch').addEventListener('touchstart',e=>{e.preventDefault();toggleCrouch()},{passive:false});
 $('bGren').addEventListener('touchstart',e=>{e.preventDefault();throwGren()},{passive:false});
 
-/* ---------- ধাপ ঙ: সেটিংস, দোকান, কয়েন ---------- */
+/* ---------- phase E: settings, shop, coins ---------- */
 const SV={coins:0,own:{shirt:[],chute:['#e8e8e0']},eq:{shirt:'',chute:'#e8e8e0'},sens:1,lefty:false,shadow:true};
 try{const j=JSON.parse(localStorage.getItem('cd_save')||'{}');for(const k in j)if(k in SV)SV[k]=j[k]}catch(e){}
 const DEF_SHIRT='#'+mat.shirt.color.getHexString();
@@ -767,23 +799,23 @@ if(!SV.own||!Array.isArray(SV.own.shirt)||!Array.isArray(SV.own.chute))SV.own={s
 if(!SV.eq||typeof SV.eq.shirt!=='string')SV.eq={shirt:'',chute:'#e8e8e0'};
 if(!/^#[0-9a-f]{6}$/i.test(SV.eq.shirt))SV.eq.shirt=DEF_SHIRT;
 if(!SV.own.shirt.includes(DEF_SHIRT))SV.own.shirt.push(DEF_SHIRT);
-const SHOP={shirt:[[DEF_SHIRT,'লাল (ডিফল্ট)',0],['#2e86c1','নীল',60],['#1e8449','সবুজ',60],['#222831','কালো',100],['#d4a017','সোনালি',150],['#8e44ad','বেগুনি',100]],
- chute:[['#e8e8e0','সাদা',0],['#d33333','লাল',40],['#2e86c1','নীল',40],['#ffd23c','সোনালি',80]]};
+const SHOP={shirt:[[DEF_SHIRT,'Red (default)',0],['#2e86c1','Blue',60],['#1e8449','Green',60],['#222831','Black',100],['#d4a017','Gold',150],['#8e44ad','Purple',100]],
+ chute:[['#e8e8e0','White',0],['#d33333','Red',40],['#2e86c1','Blue',40],['#ffd23c','Gold',80]]};
 function saveSV(){try{localStorage.setItem('cd_save',JSON.stringify(SV))}catch(e){}}
 function earn(n){SV.coins+=n;S.earned=(S.earned||0)+n;saveSV()}
 function applyLook(){player.userData.shirt.color.set(SV.eq.shirt);player.userData.canopy.material.color.set(SV.eq.chute)}
 function applyHand(){document.body.classList.toggle('lefty',SV.lefty);const els=[...document.querySelectorAll('.tb'),$('joy')];
  for(const e of els){e.style.left='';e.style.right=''}
  if(SV.lefty){const v=els.map(e=>{const c=getComputedStyle(e);return[c.left,c.right]});els.forEach((e,i)=>{e.style.left=v[i][1];e.style.right=v[i][0]})}}
-function coinsText(){$('coinsT').textContent='🪙 কয়েন: '+bn(SV.coins)}
+function coinsText(){$('coinsT').textContent='🪙 Coins: '+bn(SV.coins)}
 function renderShop(){
- $('shopc').textContent='🪙 কয়েন: '+bn(SV.coins)+' · মারলে/জিতলে কয়েন পাবে';
- let h='';for(const [k,t] of [['shirt','পোশাকের রং'],['chute','প্যারাশুটের রং']]){h+='<h3>'+t+'</h3>';
+ $('shopc').textContent='🪙 Coins: '+bn(SV.coins)+' · Earn coins for kills and wins';
+ let h='';for(const [k,t] of [['shirt','Outfit color'],['chute','Parachute color']]){h+='<h3>'+t+'</h3>';
   SHOP[k].forEach((it,i)=>{const own=SV.own[k].includes(it[0]),eq=SV.eq[k]===it[0];
-   h+='<button class="btn alt it" data-k="'+k+'" data-i="'+i+'"><i style="background:'+it[0]+'"></i>'+it[1]+' · '+(eq?'পরা আছে':own?'পরুন':'🪙 '+bn(it[2]))+'</button>'})}
+   h+='<button class="btn alt it" data-k="'+k+'" data-i="'+i+'"><i style="background:'+it[0]+'"></i>'+it[1]+' · '+(eq?'Equipped':own?'Equip':'🪙 '+bn(it[2]))+'</button>'})}
  $('shopl').innerHTML=h}
 $('shopl').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;const k=b.dataset.k,it=SHOP[k][+b.dataset.i];
- if(!SV.own[k].includes(it[0])){if(SV.coins<it[2]){$('shopc').textContent='কয়েন কম পড়ছে!';return}SV.coins-=it[2];SV.own[k].push(it[0])}
+ if(!SV.own[k].includes(it[0])){if(SV.coins<it[2]){$('shopc').textContent='Not enough coins!';return}SV.coins-=it[2];SV.own[k].push(it[0])}
  SV.eq[k]=it[0];saveSV();applyLook();renderShop();coinsText()});
 $('shopBtn').onclick=()=>{$('title').classList.remove('on');renderShop();$('shop').classList.add('on')};
 $('shopx').onclick=()=>{$('shop').classList.remove('on');coinsText();$('title').classList.add('on')};
@@ -808,18 +840,18 @@ function frame(now){
   fpsAcc=0;fpsN=0}
 }
 requestAnimationFrame(frame);
-$('go').onclick=()=>{if(!ONLINE&&!forceBR)BR=false;forceBR=false;au();resetMatch();$('title').classList.remove('on');playing=true;document.body.classList.add('play');$('hint').textContent=IS_TOUCH?'':'ক্লিক করে মাউস ধরুন · W A S D · Space';tuned=false;tuneT=0;try{document.documentElement.requestFullscreen?.()}catch(e){}};
+$('go').onclick=()=>{if(!ONLINE&&!forceBR)BR=false;forceBR=false;au();resetMatch();$('title').classList.remove('on');playing=true;document.body.classList.add('play');$('hint').textContent=IS_TOUCH?'':'Click to capture the mouse · W A S D · Space';tuned=false;tuneT=0;try{document.documentElement.requestFullscreen?.()}catch(e){}};
 $('goBR').onclick=()=>{BR=true;forceBR=true;$('go').onclick()};
 $('goOnline').onclick=()=>{$('title').classList.remove('on');$('onl').classList.add('on');try{$('oname').value=localStorage.getItem('cd_name')||''}catch(e){}};
 $('oback').onclick=()=>{$('onl').classList.remove('on');$('title').classList.add('on')};
-$('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'যোদ্ধা').slice(0,12),code=($('ocode').value.trim().replace(/[^0-9A-Za-z]/g,'')||'').slice(0,6);
- if(!code){$('omsg').textContent='ঘরের কোড দিন (যেমন 1234)';return}
- $('omsg').textContent='সংযোগ হচ্ছে…';$('ojoin').disabled=true;
+$('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'Warrior').slice(0,12),code=($('ocode').value.trim().replace(/[^0-9A-Za-z]/g,'')||'').slice(0,6);
+ if(!code){$('omsg').textContent='Enter a room code (e.g. 1234)';return}
+ $('omsg').textContent='Connecting…';$('ojoin').disabled=true;
  try{try{localStorage.setItem('cd_name',name)}catch(e){}BR=$('omode').value==='br';await joinRoom(code,name);$('omsg').textContent='';$('onl').classList.remove('on');$('go').onclick()}
- catch(e){$('omsg').textContent='ঢোকা যায়নি: '+(e&&e.message||e)}
+ catch(e){$('omsg').textContent='Could not join: '+(e&&e.message||e)}
  $('ojoin').disabled=false};
 $('load').classList.remove('on');$('title').classList.add('on');
-window.__game={SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
+window.__game={toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
 }catch(e){$('load').classList.remove('on');$('err').classList.add('on');$('errm').textContent=String(e&&e.message||e);console.error(e)}
 </script>
 </body>
