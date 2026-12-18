@@ -94,6 +94,12 @@ ok(mm>200,'minimap drawn ('+mm+')');
 const wt=await p.evaluate(()=>document.getElementById('wammo').textContent+'|'+document.getElementById('wname').textContent+'|'+document.querySelectorAll('.ws').length);
 console.log('wpanel',wt); ok(wt.split('|')[2]==='2'&&wt.length>6,'weapon panel shows pistol+fist slots');
 ok(await p.evaluate(()=>document.getElementById('badge').textContent.length>3),'badge text');
+await p.evaluate(()=>{const g=__game;g.toggleFull()});await p.waitForTimeout(700);
+ok(await p.evaluate(()=>document.getElementById('fmapw').classList.contains('on')),'full map opens');
+const fmPx=await p.evaluate(()=>{const c=document.getElementById('fmap');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=40)if(d[i+3]>0)n++;return n});ok(fmPx>5000,'full map drawn ('+fmPx+')');
+await p.screenshot({path:'out/50-fullmap.png'});await p.evaluate(()=>__game.toggleFull());
+ok(await p.evaluate(()=>!document.getElementById('fmapw').classList.contains('on')),'full map closes');
+const lang=await p.evaluate(()=>document.body.innerText);ok(!/[\u0980-\u09FF]/.test(lang),'no Bengali text on screen');
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.S.hp=50;g.S.med=2});
 await p.keyboard.press('KeyH'); try{await p.waitForFunction(()=>__game.S.med===1,null,{timeout:12000})}catch(e){}
 const hh=await p.evaluate(()=>({hp:__game.S.hp,med:__game.S.med})); console.log('heal',JSON.stringify(hh)); ok(hh.hp>=95&&hh.med===1,'heal works');
@@ -122,7 +128,7 @@ ok(true,'br screenshot');
 const A=await mk('A'),B=await mk('B'); const code=String(Math.floor(100000+Math.random()*899999)).slice(0,5);
 async function join(pg,name){await pg.click('#goOnline');await pg.selectOption('#omode','br');await pg.fill('#oname',name);await pg.fill('#ocode',code);await pg.click('#ojoin');
   try{await pg.waitForFunction(()=>window.__game&&__game.playing&&__game.ONLINE,null,{timeout:30000});return true}catch(e){console.log('joinmsg',await pg.textContent('#omsg'));return false}}
-ok(await join(A,'আ'),'A joined BR'); ok(await join(B,'বি'),'B joined BR'); await A.waitForTimeout(2500);await A.evaluate(()=>__game.land());await B.evaluate(()=>__game.land());await A.waitForTimeout(1200);
+ok(await join(A,'Ann'),'A joined BR'); ok(await join(B,'Bob'),'B joined BR'); await A.waitForTimeout(2500);await A.evaluate(()=>__game.land());await B.evaluate(()=>__game.land());await A.waitForTimeout(1200);
 ok(await A.evaluate(()=>__game.BR&&__game.loot.length===40),'A BR loot');
 const same=await Promise.all([A,B].map(x=>x.evaluate(()=>__game.loot.map(l=>l.t+Math.round(l.x)).join(','))));
 ok(same[0]===same[1],'loot layout identical on both');
@@ -148,7 +154,7 @@ try{await A.waitForFunction(()=>__game.S.over,null,{timeout:15000})}catch(e){}
 const ea=await A.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
 const eb=await B.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
 console.log('A',JSON.stringify(ea),'B',JSON.stringify(eb));
-ok(ea.over&&ea.t.includes('চ্যাম্পিয়ন'),'A wins BR'); ok(eb.over,'B sees match over');
+ok(ea.over&&ea.t.includes('champion'),'A wins BR'); ok(eb.over,'B sees match over');
 await A.screenshot({path:'out/13-br-end.png'});
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
