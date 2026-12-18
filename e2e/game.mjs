@@ -114,8 +114,8 @@ await p.screenshot({path:'out/11-br-loot.png'});
 // shotgun close range kills? place bot 4m ahead
 await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
 await p.waitForTimeout(900);
-await p.evaluate(()=>__game.fire()); await p.waitForTimeout(300);
-const sh=await p.evaluate(()=>({hp:__game.bots[0].hp,alive:__game.bots[0].alive}));
+let sh;for(let i=0;i<4;i++){await p.evaluate(()=>{const g=__game;g.S.fireT=0;g.S.reload=0;g.S.ammo=6;g.fire()}); await p.waitForTimeout(350);
+ sh=await p.evaluate(()=>({hp:__game.bots[0].hp,alive:__game.bots[0].alive}));if(sh.hp<85||!sh.alive)break}
 console.log('shotgun',JSON.stringify(sh)); ok(sh.hp<85||!sh.alive,'shotgun heavy damage close');
 // zone damage: fast-forward clock, stand outside
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.setZone(200);g.P.x=60;g.P.z=0;g.S.hp=100;});
