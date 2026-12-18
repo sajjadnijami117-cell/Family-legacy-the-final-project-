@@ -685,7 +685,7 @@ function bakeMap(){
  const N=360,R=ISLAND+6,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N),d=im.data;
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i/N*2-1)*R,z=(j/N*2-1)*R,h=groundY(x,z),dd=Math.hypot(x,z)/ISLAND;let r,gg,b;
   if(dd>1||h<-.9){r=29;gg=79;b=110}else if(dd>.86){r=216;gg=191;b=138}
-  else{const sl=(groundY(x+1.5,z+1.5)-groundY(x-1.5,z-1.5))*.5,t=clamp(h/7,0,1);r=104+t*70+sl*18;gg=158+t*30+sl*14;b=62+t*40+sl*10}
+  else{const sl=(groundY(x+1.5,z+1.5)-groundY(x-1.5,z-1.5))*.5,t=clamp(h/7,0,1);r=96+t*95+sl*40;gg=150+t*45+sl*32;b=56+t*60+sl*24}
   const k=(j*N+i)*4;d[k]=clamp(r,0,255);d[k+1]=clamp(gg,0,255);d[k+2]=clamp(b,0,255);d[k+3]=255}
  g.putImageData(im,0,0);
  const k=N/(2*R),T=(x,z)=>[(x+R)*k,(z+R)*k];
