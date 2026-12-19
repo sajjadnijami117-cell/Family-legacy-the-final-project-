@@ -94,6 +94,7 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 .tb.on{border-color:#ffd36b;background:rgba(233,199,101,.45)}
 #shopl{display:flex;flex-wrap:wrap;justify-content:center;max-width:760px;max-height:54vh;overflow:auto}#shopl h3{width:100%;margin:6px 0 0;color:var(--gold2);font-size:16px}
 .it{display:flex;align-items:center;gap:8px;font-size:14px!important;padding:7px 14px!important}.it i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;display:inline-block}
+#xpbar{width:min(60vw,260px);height:9px;border-radius:6px;background:rgba(255,255,255,.22);margin:2px auto 8px;overflow:hidden}#xpbar i{display:block;height:100%;width:0;background:linear-gradient(#7af09a,#2fb85a)}
 #pauseB{position:fixed;left:calc(max(10px,env(safe-area-inset-left)) + clamp(100px,30vh,170px) + 10px);top:max(8px,env(safe-area-inset-top));z-index:4;width:38px;height:38px;border-radius:50%;border:2px solid rgba(233,199,101,.85);background:rgba(0,0,0,.45);color:#fff;font-size:16px;display:none;cursor:pointer}
 body.play #pauseB{display:block}
 #sb{border-collapse:collapse;margin:6px auto;font-size:clamp(12px,2.6vh,16px)}#sb td,#sb th{padding:2px 12px;text-align:left}#sb tr.me td{color:#ffd23c;font-weight:800}#sb th{opacity:.7;font-weight:600}
@@ -123,7 +124,7 @@ body.play #pauseB{display:block}
 <div class="scr on" id="load"><h1 style="font-size:clamp(30px,9vh,60px)">Char Dokhol</h1><div class="bar"><i></i></div><div class="sub" style="margin-top:12px">Loading…</div></div>
 <div class="scr" id="title">
   <h1>Char Dokhol</h1>
-  <div class="sub" id="coinsT"></div>
+  <div class="sub" id="coinsT"></div><div class="sub" id="lvT"></div><div id="xpbar"><i></i></div>
   <div class="sub">Island Conquest · Deathmatch: first to 10 kills wins · Battle Royale: last one standing wins</div>
   <button class="btn" id="go">Deathmatch (vs bots)</button><button class="btn" id="goBR">Battle Royale (vs bots)</button><button class="btn alt" id="goOnline">Play online with friends</button><div><button class="btn alt" id="shopBtn">🪙 Shop</button><button class="btn alt" id="setBtn">⚙ Settings</button></div>
   <div class="help">Phone: left stick to move, drag on the right to look, 🔫 fire, ⬆ jump, ↻ reload, 🎯 aim, 🧎 crouch, 💣 grenade, 💊 heal, tap the minimap for the full map.<br>Keyboard: W A S D move · mouse look (click to lock) · Space jump · Shift run · left click fire · right click aim · R reload · 1-5 / Q weapons · C crouch · G grenade · H heal · M map · Battle Royale: grab weapons, ammo and medkits from the glowing crates, and stay inside the red safe-zone line.</div>
@@ -132,7 +133,7 @@ body.play #pauseB{display:block}
 <div class="scr" id="shop"><h1 style="font-size:clamp(26px,7vh,46px)">Shop</h1><div class="sub" id="shopc"></div><div id="shopl"></div><button class="btn" id="shopx">Back</button></div>
 <div class="scr" id="set"><h1 style="font-size:clamp(26px,7vh,46px)">Settings</h1>
  <label class="sl">Look sensitivity <input type="range" id="sSens" min="50" max="200" step="10"></label>
- <label class="sl">Bot difficulty <select id="sDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+ <label class="sl">Bot difficulty <select id="sDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard (level 5)</option></select></label>
  <label class="sl"><input type="checkbox" id="sLeft"> Left-handed layout (mirror buttons)</label>
  <label class="sl"><input type="checkbox" id="sShadow"> Shadows on (reload the page after changing)</label>
  <button class="btn" id="setx">Back</button></div>
@@ -526,7 +527,7 @@ function damage(t,amt,by){
  if(t.isMe&&P.drop)return;
  if(t.isMe){amt=absorb(amt,by);S.healT=0;showArrow(by);S.hp=Math.max(0,S.hp-amt);$('vig').style.opacity=Math.min(1,.5+amt/20);setTimeout(()=>{$('vig').style.opacity=S.hp<30?.5:0},250);snd('hurt');
   if(S.hp<=0){S.alive=false;S.deaths++;S.respT=3;S.firing=false;$('dead').style.display='block';feed((by.name||'Bot')+' → You');by.kills++;if(ONLINE)netSend('dead',{by:by.id,bn:by.name,to:myName})}}
- else{if(t.arm)amt*=.7;t.hp-=amt;t.hurtT=2;if(t.hp<=0){t.alive=false;t.dead=0;t.deaths=(t.deaths||0)+1;by.kills++;feed(by.name+' → '+t.name);if(by.isMe){snd('kill');earn(BR?15:10)}}}
+ else{if(t.arm)amt*=.7;t.hp-=amt;t.hurtT=2;if(t.hp<=0){t.alive=false;t.dead=0;t.deaths=(t.deaths||0)+1;by.kills++;feed(by.name+' → '+t.name);if(by.isMe){snd('kill');earn(BR?15:10);gainXP(BR?25:20)}}}
  if(!BR&&by.kills>=WIN_KILLS)endMatch();
 }
 function fire(){if(P.drop)return;
@@ -557,7 +558,7 @@ function fire(){if(P.drop)return;
 function reload(){if(S.reload>0||S.ammo>=W[S.w].mag||S.reserve<=0||!S.alive)return;S.reload=W[S.w].reload;au();snd('reload')}
 const DIFFS={easy:{acc:.55,react:1.3,rate:1.35,flank:0,cour:.7},normal:{acc:1,react:.7,rate:1,flank:.4,cour:1},hard:{acc:1.5,react:.3,rate:.7,flank:1,cour:1.25}};
 const BW={pistol:{dm:10,iv:[.3,.8],rg:44,rk:0},rifle:{dm:12,iv:[.14,.34],rg:55,rk:2},shotgun:{dm:7,iv:[.8,1.1],rg:26,rk:1},sniper:{dm:38,iv:[1.4,2],rg:70,rk:3}};
-const DF=()=>DIFFS[SV.diff]||DIFFS.normal;
+const DF=()=>DIFFS[SV.diff==='hard'&&lvInfo(SV.xp).L<5?'normal':SV.diff]||DIFFS.normal;
 let CULL=85;
 function botShoot(b,t,d){
  const w=BW[b.wp]||BW.pistol,df=DF();
@@ -638,12 +639,12 @@ function endMatch(rank){
   $('endb').textContent=''}
  {const all=[me,...others()].sort((a,b)=>b.kills-a.kills||(a.deaths||0)-(b.deaths||0));if(me.deaths===undefined)me.deaths=S.deaths;let rows=all.slice(0,8);if(!rows.includes(me))rows.push(me);
   const sbh='<table id="sb"><tr><th>#</th><th>Player</th><th>Kills</th><th>Deaths</th></tr>'+rows.map(e=>'<tr class="'+(e.isMe?'me':'')+'"><td>'+(all.indexOf(e)+1)+'</td><td>'+(e.isMe?'You':e.name)+'</td><td>'+bn(e.kills)+'</td><td>'+bn(e.isMe?S.deaths:(e.deaths||0))+'</td></tr>').join('')+'</table>';$('endb').dataset.sb=sbh}
- {let bo;if(BR)bo=(rank===1&&S.alive)?60:(rank&&rank<=3)?25:5;else bo=(S.kills>=Math.max(...others().map(e=>e.kills)))?40:5;earn(bo);$('endb').innerHTML+=$('endb').dataset.sb+'🪙 +'+bn(S.earned)+' coins (total '+bn(SV.coins)+')'}
+ {let bo;if(BR)bo=(rank===1&&S.alive)?60:(rank&&rank<=3)?25:5;else bo=(S.kills>=Math.max(...others().map(e=>e.kills)))?40:5;earn(bo);{const xb=BR?((rank===1&&S.alive)?150:(rank&&rank<=3)?60:20):((S.kills>=Math.max(...others().map(e=>e.kills)))?60:15);gainXP(xb)}$('endb').innerHTML+=$('endb').dataset.sb+'🪙 +'+bn(S.earned)+' coins (total '+bn(SV.coins)+')<br>⭐ +'+bn(S.xpG||0)+' XP · Level '+bn(lvInfo(SV.xp).L)+(S.lvUp?'<br><b style="color:#7af09a">LEVEL UP! Now level '+bn(S.lvUp)+' (+'+bn(S.lvCoins)+' coins)</b>':'');coinsText()}
  $('end').classList.add('on');snd('end');
 }
 function resetMatch(){
  S.hp=100;S.alive=true;loadout();S.kills=0;S.deaths=0;S.over=false;S.time=MATCH_T;
- S.earned=0;const nb=BR?15:7;bots.forEach((b,i)=>{b.on=i<nb});activeBots=bots.filter(b=>b.on);
+ S.earned=0;S.xpG=0;S.lvUp=0;S.lvCoins=0;const nb=BR?15:7;bots.forEach((b,i)=>{b.on=i<nb});activeBots=bots.filter(b=>b.on);
  {const q=farSpawn();P.x=q[0];P.z=q[1];P.vx=P.vz=0;if(BR){const a=Math.random()*6.283,d=Math.random()*60;P.x=Math.cos(a)*d;P.z=Math.sin(a)*d;P.y=70;P.vy=0;P.ground=false;P.drop=true;toast('Parachuting in — steer with WASD')}else P.drop=false}
  bots.forEach(b=>{b.kills=0;b.deaths=0;if(b.on)reviveBot(b);b.g.visible=!ONLINE&&b.on});$('end').classList.remove('on');$('dead').style.display='none';$('feed').innerHTML='';
  brReset();
@@ -702,7 +703,7 @@ async function joinRoom(code,name){
   .on('broadcast',{event:'shot'},({payload:p})=>{if(!p)return;tracer(new THREE.Vector3(p.a,p.b,p.c),new THREE.Vector3(p.d,p.e,p.f));snd('shot',1/(1+Math.hypot(p.a-P.x,p.c-P.z)*.09))})
   .on('broadcast',{event:'gren'},({payload:p})=>{if(p&&isFinite(+p.x))spawnGren(+p.x,+p.y,+p.z,+p.vx,+p.vy,+p.vz,false)})
   .on('broadcast',{event:'hit'},({payload:p})=>{if(!p||p.to!==myId||!S.alive||S.over)return;const r=remotes.get(p.by);damage(me,clamp(+p.dmg||0,0,200),{id:p.by,name:r?r.name:'Someone',kills:0,x:r?r.x:undefined,z:r?r.z:undefined})})
-  .on('broadcast',{event:'dead'},({payload:p})=>{if(!p)return;if(p.by===myId){S.kills++;snd('kill');earn(BR?15:10);feed('You → '+p.to)}else feed(p.bn+' → '+p.to)})
+  .on('broadcast',{event:'dead'},({payload:p})=>{if(!p)return;if(p.by===myId){S.kills++;snd('kill');earn(BR?15:10);gainXP(BR?25:20);feed('You → '+p.to)}else feed(p.bn+' → '+p.to)})
   .on('broadcast',{event:'pick'},({payload:p})=>{const L=p&&loot.find(l=>l.id===p.id);if(L&&L.on)takeLoot(L,false)})
   .on('broadcast',{event:'reset'},()=>{if(ONLINE)resetMatch()})
   .on('presence',{event:'leave'},({key})=>dropRemote(key));
@@ -905,35 +906,41 @@ $('bCrouch').addEventListener('touchstart',e=>{e.preventDefault();toggleCrouch()
 $('bGren').addEventListener('touchstart',e=>{e.preventDefault();throwGren()},{passive:false});
 
 /* ---------- phase E: settings, shop, coins ---------- */
-const SV={coins:0,own:{shirt:[],chute:['#e8e8e0']},eq:{shirt:'',chute:'#e8e8e0'},sens:1,lefty:false,shadow:true,diff:'normal',tut:false};
+const SV={coins:0,own:{shirt:[],chute:['#e8e8e0']},eq:{shirt:'',chute:'#e8e8e0'},sens:1,lefty:false,shadow:true,diff:'normal',tut:false,xp:0};
 try{const j=JSON.parse(localStorage.getItem('cd_save')||'{}');for(const k in j)if(k in SV)SV[k]=j[k]}catch(e){}
 const DEF_SHIRT='#'+mat.shirt.color.getHexString();
-SV.coins=Math.max(0,+SV.coins||0);if(!['easy','normal','hard'].includes(SV.diff))SV.diff='normal';SV.sens=clamp(+SV.sens||1,.5,2);
+SV.coins=Math.max(0,+SV.coins||0);SV.xp=Math.max(0,Math.floor(+SV.xp||0));if(!['easy','normal','hard'].includes(SV.diff))SV.diff='normal';SV.sens=clamp(+SV.sens||1,.5,2);
 if(!SV.own||!Array.isArray(SV.own.shirt)||!Array.isArray(SV.own.chute))SV.own={shirt:[],chute:['#e8e8e0']};
 if(!SV.eq||typeof SV.eq.shirt!=='string')SV.eq={shirt:'',chute:'#e8e8e0'};
 if(!/^#[0-9a-f]{6}$/i.test(SV.eq.shirt))SV.eq.shirt=DEF_SHIRT;
 if(!SV.own.shirt.includes(DEF_SHIRT))SV.own.shirt.push(DEF_SHIRT);
-const SHOP={shirt:[[DEF_SHIRT,'Red (default)',0],['#2e86c1','Blue',60],['#1e8449','Green',60],['#222831','Black',100],['#d4a017','Gold',150],['#8e44ad','Purple',100]],
- chute:[['#e8e8e0','White',0],['#d33333','Red',40],['#2e86c1','Blue',40],['#ffd23c','Gold',80]]};
+const SHOP={shirt:[[DEF_SHIRT,'Red (default)',0],['#2e86c1','Blue',60,1],['#1e8449','Green',60,2],['#222831','Black',100,3],['#d4a017','Gold',150,6],['#8e44ad','Purple',100,4]],
+ chute:[['#e8e8e0','White',0],['#d33333','Red',40,1],['#2e86c1','Blue',40,1],['#ffd23c','Gold',80,4]]};
 function saveSV(){try{localStorage.setItem('cd_save',JSON.stringify(SV))}catch(e){}}
+const LVMAX=50,xpNeed=L=>100+40*(L-1);
+function lvInfo(xp){let L=1,r=xp;while(L<LVMAX&&r>=xpNeed(L)){r-=xpNeed(L);L++}return{L,r,need:L>=LVMAX?1:xpNeed(L)}}
+function gainXP(n){const a=lvInfo(SV.xp).L;SV.xp+=n;S.xpG=(S.xpG||0)+n;const b=lvInfo(SV.xp).L;
+ if(b>a){let c=0;for(let l=a+1;l<=b;l++)c+=l*10;SV.coins+=c;S.lvUp=b;S.lvCoins=(S.lvCoins||0)+c;toast('LEVEL UP! Level '+b+' · +'+c+' coins');snd('end')}
+ saveSV()}
+function lvText(){const i=lvInfo(SV.xp);$('lvT').textContent='⭐ Level '+i.L+(i.L>=LVMAX?' (max)':' · '+i.r+' / '+i.need+' XP');$('xpbar').firstChild.style.width=(i.L>=LVMAX?100:i.r/i.need*100)+'%'}
 function earn(n){SV.coins+=n;S.earned=(S.earned||0)+n;saveSV()}
 function applyLook(){player.userData.shirt.color.set(SV.eq.shirt);player.userData.canopy.material.color.set(SV.eq.chute)}
 function applyHand(){document.body.classList.toggle('lefty',SV.lefty);const els=[...document.querySelectorAll('.tb'),$('joy')];
  for(const e of els){e.style.left='';e.style.right=''}
  if(SV.lefty){const v=els.map(e=>{const c=getComputedStyle(e);return[c.left,c.right]});els.forEach((e,i)=>{e.style.left=v[i][1];e.style.right=v[i][0]})}}
-function coinsText(){$('coinsT').textContent='🪙 Coins: '+bn(SV.coins)}
+function coinsText(){$('coinsT').textContent='🪙 Coins: '+bn(SV.coins);lvText()}
 function renderShop(){
  $('shopc').textContent='🪙 Coins: '+bn(SV.coins)+' · Earn coins for kills and wins';
- let h='';for(const [k,t] of [['shirt','Outfit color'],['chute','Parachute color']]){h+='<h3>'+t+'</h3>';
+ const lv=lvInfo(SV.xp).L;let h='';for(const [k,t] of [['shirt','Outfit color'],['chute','Parachute color']]){h+='<h3>'+t+'</h3>';
   SHOP[k].forEach((it,i)=>{const own=SV.own[k].includes(it[0]),eq=SV.eq[k]===it[0];
-   h+='<button class="btn alt it" data-k="'+k+'" data-i="'+i+'"><i style="background:'+it[0]+'"></i>'+it[1]+' · '+(eq?'Equipped':own?'Equip':'🪙 '+bn(it[2]))+'</button>'})}
+   h+='<button class="btn alt it" data-k="'+k+'" data-i="'+i+'"><i style="background:'+it[0]+'"></i>'+it[1]+' · '+(eq?'Equipped':own?'Equip':lv<(it[3]||1)?'🔒 Level '+it[3]:'🪙 '+bn(it[2]))+'</button>'})}
  $('shopl').innerHTML=h}
 $('shopl').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;const k=b.dataset.k,it=SHOP[k][+b.dataset.i];
- if(!SV.own[k].includes(it[0])){if(SV.coins<it[2]){$('shopc').textContent='Not enough coins!';return}SV.coins-=it[2];SV.own[k].push(it[0])}
+ if(!SV.own[k].includes(it[0])){if(lvInfo(SV.xp).L<(it[3]||1)){$('shopc').textContent='Reach level '+it[3]+' to unlock this';return}if(SV.coins<it[2]){$('shopc').textContent='Not enough coins!';return}SV.coins-=it[2];SV.own[k].push(it[0])}
  SV.eq[k]=it[0];saveSV();applyLook();renderShop();coinsText()});
 $('shopBtn').onclick=()=>{$('title').classList.remove('on');renderShop();$('shop').classList.add('on')};
 $('shopx').onclick=()=>{$('shop').classList.remove('on');coinsText();$('title').classList.add('on')};
-$('setBtn').onclick=()=>{$('sSens').value=Math.round(SV.sens*100);$('sLeft').checked=SV.lefty;$('sShadow').checked=SV.shadow;$('sDiff').value=SV.diff;$('title').classList.remove('on');$('set').classList.add('on')};
+$('setBtn').onclick=()=>{$('sSens').value=Math.round(SV.sens*100);$('sLeft').checked=SV.lefty;$('sShadow').checked=SV.shadow;$('sDiff').querySelector('option[value=hard]').disabled=lvInfo(SV.xp).L<5;$('sDiff').value=SV.diff==='hard'&&lvInfo(SV.xp).L<5?'normal':SV.diff;$('title').classList.remove('on');$('set').classList.add('on')};
 $('setx').onclick=()=>{$('set').classList.remove('on');$('title').classList.add('on')};
 $('sSens').oninput=e=>{SV.sens=clamp(+e.target.value/100,.5,2);saveSV()};
 $('sLeft').onchange=e=>{SV.lefty=e.target.checked;saveSV();applyHand()};
@@ -973,7 +980,7 @@ $('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'Warrior').sli
  catch(e){$('omsg').textContent='Could not join: '+(e&&e.message||e)}
  $('ojoin').disabled=false};
 $('load').classList.remove('on');$('title').classList.add('on');
-window.__game={BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
+window.__game={gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
 }catch(e){$('load').classList.remove('on');$('err').classList.add('on');$('errm').textContent=String(e&&e.message||e);console.error(e)}
 </script>
 </body>
