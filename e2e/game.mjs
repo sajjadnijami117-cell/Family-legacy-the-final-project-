@@ -3,7 +3,7 @@ import fs from 'fs';
 fs.mkdirSync('out',{recursive:true});
 const b = await chromium.launch({ args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
 const errs=[]; const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
-async function mk(name){const ctx=await b.newContext({viewport:{width:844,height:390}});const p=await ctx.newPage();
+async function mk(name,tut=true){const ctx=await b.newContext({viewport:{width:844,height:390}});if(tut)await ctx.addInitScript(()=>{try{if(!localStorage.getItem('cd_save'))localStorage.setItem('cd_save',JSON.stringify({tut:true}))}catch(e){}});const p=await ctx.newPage();
   p.on('pageerror',e=>errs.push(name+' PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(name+' CONSOLE '+m.text())});
   await p.goto('http://localhost:4173/game/');await p.waitForSelector('#title.on',{timeout:45000});return p}
 // ---- offline deathmatch weapons
@@ -156,5 +156,46 @@ const eb=await B.evaluate(()=>({over:__game.S.over,t:document.getElementById('en
 console.log('A',JSON.stringify(ea),'B',JSON.stringify(eb));
 ok(ea.over&&ea.t.includes('champion'),'A wins BR'); ok(eb.over,'B sees match over');
 await A.screenshot({path:'out/13-br-end.png'});
+// ---- phase F: tutorial, pause, difficulty, smart bots, scoreboard
+{
+let q=await mk('TUT',false); await q.click('#go'); await q.waitForTimeout(800);
+ok(await q.evaluate(()=>document.getElementById('tut').classList.contains('on')&&__game.paused),'tutorial shows on first play and pauses');
+await q.screenshot({path:'out/50-tutorial.png'});
+await q.click('#tutok'); await q.waitForTimeout(300);
+ok(await q.evaluate(()=>!document.getElementById('tut').classList.contains('on')&&!__game.paused&&__game.SV.tut===true),'tutorial dismissed and remembered');
+await q.evaluate(()=>__game.setPause(true)); await q.waitForTimeout(300);
+const pz=await q.evaluate(()=>({p:__game.paused,on:document.getElementById('pause').classList.contains('on'),x:__game.bots[0].x,z:__game.bots[0].z}));
+await q.screenshot({path:'out/51-pause.png'});
+await q.waitForTimeout(1200);
+const pz2=await q.evaluate(()=>({x:__game.bots[0].x,z:__game.bots[0].z}));
+ok(pz.p&&pz.on&&pz.x===pz2.x&&pz.z===pz2.z,'pause menu freezes the game');
+await q.click('#resume'); await q.waitForTimeout(300);
+ok(await q.evaluate(()=>!__game.paused),'resume works');
+await q.evaluate(()=>{__game.S.freeze=false;__game.S.alive=true;const g=__game;g.P.x=0;g.P.z=0;g.P.y=g.groundY(0,0);g.S.hp=100;g.S.freeze=true;const b0=g.bots[0];b0.x=-15;b0.z=0;b0.y=g.groundY(-15,0);b0.alive=true;b0.gren=1;b0.grT=0;g.botGren(b0,g.me,15);g.S.freeze=false;for(const o of g.bots.slice(1)){o.x=90;o.z=90}});
+await q.waitForTimeout(4000);
+const gr=await q.evaluate(()=>({hp:__game.S.hp,n:__game.gl.length,g:__game.bots[0].gren}));console.log('botgren',JSON.stringify(gr));
+ok(gr.g===0&&gr.n===0,'bot throws a grenade and it explodes');
+await q.evaluate(()=>{const g=__game;g.S.freeze=true;g.S.hp=100;g.P.x=0;g.P.z=0;g.P.y=g.groundY(0,0);const b=g.bots[0];b.alive=true;b.hp=30;b.med=1;b.target=null;b.wp='pistol';b.x=50;b.z=-50;b.heal=0;g.S.freeze=false;for(const o of g.bots.slice(1)){o.x=-90;o.z=90}});
+await q.waitForTimeout(5000);
+const he=await q.evaluate(()=>({hp:__game.bots[0].hp,med:__game.bots[0].med}));console.log('botheal',JSON.stringify(he));
+ok(he.hp>=60&&he.med===0,'bot heals itself with a medkit');
+await q.evaluate(()=>__game.endMatch());await q.waitForTimeout(500);
+const sb=await q.evaluate(()=>({rows:document.querySelectorAll('#sb tr').length,me:!!document.querySelector('#sb tr.me'),txt:document.getElementById('end').innerText}));console.log('scoreboard',JSON.stringify(sb));
+ok(sb.rows>=3&&sb.me&&!/[\u0980-\u09FF]/.test(sb.txt),'end scoreboard shows players');
+await q.screenshot({path:'out/52-scoreboard.png'});
+await q.click('#again');
+await q.click('#setBtn').catch(()=>{});
+let r=await mk('DIFF');await r.click('#setBtn');await r.selectOption('#sDiff','hard');
+ok(await r.evaluate(()=>__game.SV.diff==='hard'),'difficulty setting saved');
+await r.screenshot({path:'out/53-settings.png'});
+await r.click('#setx');await r.click('#goBR');await r.waitForTimeout(800);
+await r.evaluate(()=>{const g=__game;g.land();g.S.freeze=true;g.P.x=0;g.P.z=0;g.P.y=g.groundY(0,0);const b=g.bots[0];const L=g.loot.find(l=>l.t==='rifle');L.on=true;L.m.visible=true;b.alive=true;b.wp='pistol';b.target=null;b.x=L.x+12;b.z=L.z;b.y=g.groundY(b.x,b.z);b.lt=L;b.tt=5;for(const o of g.bots.slice(1)){o.x=-90;o.z=90}g.S.freeze=false;window.__L=L});
+try{await r.waitForFunction(()=>__game.bots[0].wp==='rifle',null,{timeout:20000})}catch(e){}
+const lt=await r.evaluate(()=>({wp:__game.bots[0].wp,on:window.__L.on}));console.log('botloot',JSON.stringify(lt));
+ok(lt.wp==='rifle'&&!lt.on,'bot walks to a crate and picks up a better weapon');
+await r.evaluate(()=>__game.endMatch(5));await r.waitForTimeout(400);
+ok(await r.evaluate(()=>document.querySelectorAll('#sb tr').length>=3),'BR scoreboard shows');
+await r.screenshot({path:'out/54-br-score.png'});
+}
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
