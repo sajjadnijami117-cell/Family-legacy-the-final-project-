@@ -107,9 +107,9 @@ await p.evaluate(()=>{const g=__game;g.S.armor=50;g.S.hp=100;g.damage(g.me,20,{i
 const ah=await p.evaluate(()=>({hp:__game.S.hp,ar:__game.S.armor})); console.log('armor',JSON.stringify(ah)); ok(ah.hp>=87&&ah.hp<=93&&ah.ar<50,'armor absorbs damage');
 await p.screenshot({path:'out/10b-hud-hit.png'});
 // teleport onto a shotgun
-await p.evaluate(()=>{const g=__game;const L=g.loot.find(l=>l.t==='shotgun');g.S.freeze=true;g.P.x=L.x;g.P.z=L.z});
+await p.evaluate(()=>{const g=__game;const L=g.loot.find(l=>l.t==='shotgun'&&l.on);window.__SL=L;g.S.freeze=true;g.P.x=L.x;g.P.z=L.z});
 await p.waitForTimeout(500);
-ok(await p.evaluate(()=>__game.S.w==='shotgun'&&__game.loot.filter(l=>!l.on).length===1),'picked up shotgun');
+ok(await p.evaluate(()=>__game.S.w==='shotgun'&&!window.__SL.on),'picked up shotgun');
 await p.screenshot({path:'out/11-br-loot.png'});
 // shotgun close range kills? place bot 4m ahead
 await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
