@@ -6,9 +6,9 @@ const ctx=await b.newContext({viewport:{width:844,height:390}});await ctx.addIni
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.goto('http://localhost:4173/game/');await p.waitForSelector('#title.on',{timeout:45000});
 await p.click('#go');await p.waitForTimeout(1000);
-await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.yaw=0;g.pitch=.1;
- const [a,c,d]=g.bots;a.x=-1.2;a.z=3;a.face=3.14;c.x=1.2;c.z=1.5;c.face=2.6;d.x=3.4;d.z=3.2;d.face=.6;for(const o of g.bots){o.y=g.groundY(o.x,o.z)}for(const o of g.bots.slice(3)){o.x=70;o.z=70}});
-await p.waitForTimeout(2500);await p.screenshot({path:'out/60-police.png'});
-await p.evaluate(()=>{const g=__game;g.yaw=3.14;g.P.z=-6;g.P.y=g.groundY(0,-6);g.bots[0].x=0;g.bots[0].z=-9;g.bots[0].face=0;g.bots[0].y=g.groundY(0,-9)});
-await p.waitForTimeout(2500);await p.screenshot({path:'out/61-police-back.png'});
+const shots=[['70-street-a',0,8,0],['71-street-b',-40,3,1.57],['72-street-c',-40,3,3.14],['73-street-d',50,-3,-1.57],['74-quad',45,45,.8]];
+for(const[n,x,z,yw]of shots){await p.evaluate(([x,z,yw])=>{const g=__game;g.S.freeze=true;g.P.x=x;g.P.z=z;g.P.y=g.groundY(x,z)+1;g.P.vy=0;g.yaw=yw;g.pitch=.12;for(const o of g.bots){o.x=90;o.z=90}},[x,z,yw]);
+ await p.waitForTimeout(2200);await p.screenshot({path:'out/'+n+'.png'})}
+await p.evaluate(()=>__game.toggleFull());await p.waitForTimeout(600);await p.screenshot({path:'out/75-fullmap.png'});
+console.log('calls',await p.evaluate(()=>__game.gl&&0));
 console.log('ERRORS',JSON.stringify(errs));await b.close();process.exit(0);
