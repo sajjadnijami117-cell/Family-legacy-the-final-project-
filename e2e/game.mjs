@@ -186,7 +186,12 @@ await q.evaluate(()=>__game.endMatch());await q.waitForTimeout(500);
 const sb=await q.evaluate(()=>({rows:document.querySelectorAll('#sb tr').length,me:!!document.querySelector('#sb tr.me'),txt:document.getElementById('end').innerText}));console.log('scoreboard',JSON.stringify(sb));
 ok(sb.rows>=3&&sb.me&&!/[\u0980-\u09FF]/.test(sb.txt),'end scoreboard shows players');
 await q.screenshot({path:'out/52-scoreboard.png'});
-let r=await mk('DIFF');await r.click('#setBtn');await r.selectOption('#sDiff','hard');
+const lx=await q.evaluate(()=>({xp:__game.SV.xp,t:document.getElementById('endb').innerText}));console.log('xpend',JSON.stringify(lx));
+ok(lx.xp>0&&/XP/.test(lx.t),'match end shows XP');
+const lv=await q.evaluate(()=>{const g=__game,c=g.SV.coins,a=g.lvInfo(g.SV.xp).L;g.gainXP(1000);return{a,b:g.lvInfo(g.SV.xp).L,dc:g.SV.coins-c}});console.log('lvl',JSON.stringify(lv));
+ok(lv.b>lv.a&&lv.dc>0,'level up gives coins');
+
+let r=await mk('DIFF');await r.evaluate(()=>{__game.SV.xp=0});await r.click('#setBtn');ok(await r.evaluate(()=>document.querySelector('#sDiff option[value=hard]').disabled),'Hard locked below level 5');await r.click('#setx');await r.evaluate(()=>{__game.SV.xp=5000});await r.click('#setBtn');await r.selectOption('#sDiff','hard');
 ok(await r.evaluate(()=>__game.SV.diff==='hard'),'difficulty setting saved');
 await r.screenshot({path:'out/53-settings.png'});
 await r.click('#setx');await r.click('#goBR');await r.waitForTimeout(800);
