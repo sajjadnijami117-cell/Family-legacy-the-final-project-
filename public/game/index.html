@@ -94,7 +94,7 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 .tb.on{border-color:#ffd36b;background:rgba(233,199,101,.45)}
 #shopl{display:flex;flex-wrap:wrap;justify-content:center;max-width:760px;max-height:54vh;overflow:auto}#shopl h3{width:100%;margin:6px 0 0;color:var(--gold2);font-size:16px}
 .it{display:flex;align-items:center;gap:8px;font-size:14px!important;padding:7px 14px!important}.it i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;display:inline-block}
-#pauseB{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:4;width:38px;height:38px;border-radius:50%;border:2px solid rgba(233,199,101,.85);background:rgba(0,0,0,.45);color:#fff;font-size:16px;display:none;cursor:pointer}
+#pauseB{position:fixed;left:calc(max(10px,env(safe-area-inset-left)) + clamp(100px,30vh,170px) + 10px);top:max(8px,env(safe-area-inset-top));z-index:4;width:38px;height:38px;border-radius:50%;border:2px solid rgba(233,199,101,.85);background:rgba(0,0,0,.45);color:#fff;font-size:16px;display:none;cursor:pointer}
 body.play #pauseB{display:block}
 #sb{border-collapse:collapse;margin:6px auto;font-size:clamp(12px,2.6vh,16px)}#sb td,#sb th{padding:2px 12px;text-align:left}#sb tr.me td{color:#ffd23c;font-weight:800}#sb th{opacity:.7;font-weight:600}
 #tut .help{max-width:min(92vw,560px);font-size:clamp(12px,2.6vh,16px);line-height:1.5;text-align:left}
@@ -299,8 +299,10 @@ function gunModel(type){
  else if(type==='sniper'){B(gunMat.d,.1,.14,.7,0,0,.15);Cy(gunMat.m,.028,1.2,0,.02,.95);Cy(gunMat.d,.055,.42,0,.17,.3);Cy(gunMat.l,.06,.03,0,.17,.52);Cy(gunMat.l,.06,.03,0,.17,.08);B(gunMat.m,.03,.1,.04,0,.09,.3);B(gunMat.w,.1,.2,.5,0,-.05,-.4,.1);B(gunMat.d,.06,.2,.1,0,-.14,.12);tz=1.55}
  else{ /* rifle */ B(gunMat.d,.09,.12,.7,0,0,.25);Cy(gunMat.m,.025,.55,0,.03,.88);B(gunMat.w,.1,.1,.34,0,-.01,.62);B(gunMat.d,.07,.3,.12,0,-.2,.32,.35);B(gunMat.w,.08,.15,.4,0,-.03,-.28,.1);B(gunMat.m,.03,.07,.05,0,.1,.5);B(gunMat.m,.03,.07,.05,0,.1,.1);tz=1.18}
  const tip=new THREE.Object3D();tip.position.set(0,.03,tz);g.add(tip);g.userData.tip=tip;return g}
-function makePlayer(shirtC,idx=0){
- const shirtM=shirtC?M(shirtC):mat.shirt,skin=MM(SKINS[idx%SKINS.length]),hair=MM(HAIRS[idx%HAIRS.length]),pants=MM(PANTS[idx%PANTS.length]);
+let policeTex=null;
+function policeText(){if(policeTex)return policeTex;const c=document.createElement('canvas');c.width=256;c.height=80;const x=c.getContext('2d');x.fillStyle='#fff';x.font='bold 64px Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('POLICE',128,42);policeTex=new THREE.CanvasTexture(c);return policeTex}
+function makePlayer(shirtC,idx=0,police=false){
+ const shirtM=police?M('#1a2029'):shirtC?M(shirtC):mat.shirt,skin=MM(SKINS[idx%SKINS.length]),hair=MM(HAIRS[idx%HAIRS.length]),pants=police?MM('#12161c'):MM(PANTS[idx%PANTS.length]);
  const g=new THREE.Group();
  const sh=(m,w,h,d,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;(p||g).add(o);return o};
  const cap=(m,r,l,x,y,z,p,sz=1)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,2,7),m);o.position.set(x,y,z);o.scale.z=sz;o.castShadow=true;(p||g).add(o);return o};
@@ -316,7 +318,10 @@ function makePlayer(shirtC,idx=0){
  sph(skin,.2,0,0,0,head,1,1.08,.95);
  sh(mat.eye,.05,.05,.02,.08,.03,.18,head);sh(mat.eye,.05,.05,.02,-.08,.03,.18,head);
  sh(MM('#9a6a44'),.04,.07,.05,0,-.02,.19,head);
- const st=idx%6;
+ const st=police?-1:idx%6;
+ if(police){pack.visible=false;sh(MM('#0c0f13'),.7,.56,.44,0,.6,0,body);sh(MM('#d9b94a'),.07,.09,.02,.17,.72,.23,body);
+  const pt=new THREE.Mesh(new THREE.PlaneGeometry(.56,.18),new THREE.MeshBasicMaterial({map:policeText(),transparent:true}));pt.position.set(0,.66,-.231);pt.rotation.y=Math.PI;body.add(pt);
+  sph(MM('#10151c'),.225,0,.1,0,head,1,.62,1.05);sh(MM('#10151c'),.36,.05,.24,0,.1,.2,head);sh(MM('#0a0d12'),.3,.07,.04,0,.02,.19,head)}
  if(st===0||st===5){sph(hair,.215,0,.05,-.01,head,1,.85,1.02);}
  if(st===5){sh(hair,.34,.4,.1,0,-.1,-.17,head)}
  if(st===1){sph(hair,.21,0,.05,-.01,head,1,.8,1.02);sh(mat.band,.42,.07,.42,0,.1,0,head)}
@@ -432,7 +437,7 @@ const me={isMe:true,name:'You',get kills(){return S.kills},set kills(v){S.kills=
 const bots=[];let activeBots=[];
 const spawnPts=[];for(let i=0;i<24;i++){const a=i/24*6.283+.3,d=40+(i%4)*14;const x=Math.cos(a)*d,z=Math.sin(a)*d;if(!colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2))spawnPts.push([x,z])}
 function farSpawn(){let best=spawnPts[0],bd=-1;for(let k=0;k<6;k++){const q=spawnPts[(Math.random()*spawnPts.length)|0];let m=1e9;for(const e of[me,...others()])if(e.alive)m=Math.min(m,Math.hypot(e.x-q[0],e.z-q[1]));if(m>bd){bd=m;best=q}}return best}
-NAMES.forEach((n,i)=>{const g=makePlayer(COLS[i],i+1);scene.add(g);const q=spawnPts[(i*3)%spawnPts.length];
+NAMES.forEach((n0,i)=>{const n='Ofc. '+n0;const g=makePlayer(COLS[i],i+1,true);scene.add(g);const q=spawnPts[(i*3)%spawnPts.length];
  bots.push({name:n,g,x:q[0],z:q[1],y:groundY(q[0],q[1]),vx:0,vz:0,face:0,hp:100,alive:true,dead:0,tt:0,shoot:1+Math.random(),wt:0,wx:q[0],wz:q[1],ph:Math.random()*6,kills:0,target:null,isMe:false,walk:0,on:i<7});
  g.position.set(q[0],groundY(q[0],q[1]),q[1])});
 

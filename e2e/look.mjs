@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+import fs from 'fs';
+fs.mkdirSync('out',{recursive:true});
+const b = await chromium.launch({ args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const ctx=await b.newContext({viewport:{width:844,height:390}});await ctx.addInitScript(()=>localStorage.setItem('cd_save',JSON.stringify({tut:true})));
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.goto('http://localhost:4173/game/');await p.waitForSelector('#title.on',{timeout:45000});
+await p.click('#go');await p.waitForTimeout(1000);
+await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.yaw=0;g.pitch=.1;
+ const [a,c,d]=g.bots;a.x=-1.2;a.z=3;a.face=3.14;c.x=1.2;c.z=1.5;c.face=2.6;d.x=3.4;d.z=3.2;d.face=.6;for(const o of g.bots){o.y=g.groundY(o.x,o.z)}for(const o of g.bots.slice(3)){o.x=70;o.z=70}});
+await p.waitForTimeout(2500);await p.screenshot({path:'out/60-police.png'});
+await p.evaluate(()=>{const g=__game;g.yaw=3.14;g.P.z=-6;g.P.y=g.groundY(0,-6);g.bots[0].x=0;g.bots[0].z=-9;g.bots[0].face=0;g.bots[0].y=g.groundY(0,-9)});
+await p.waitForTimeout(2500);await p.screenshot({path:'out/61-police-back.png'});
+console.log('ERRORS',JSON.stringify(errs));await b.close();process.exit(0);
