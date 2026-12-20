@@ -3,7 +3,7 @@ import fs from 'fs';
 fs.mkdirSync('out',{recursive:true});
 const b = await chromium.launch({ args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
 const errs=[]; const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
-async function mk(name,tut=true){const ctx=await b.newContext({viewport:{width:844,height:390}});if(tut)await ctx.addInitScript(()=>{try{if(!localStorage.getItem('cd_save'))localStorage.setItem('cd_save',JSON.stringify({tut:true}))}catch(e){}});const p=await ctx.newPage();
+async function mk(name,tut=true,xp=300000){const ctx=await b.newContext({viewport:{width:844,height:390}});if(tut)await ctx.addInitScript(x=>{try{if(!localStorage.getItem('cd_save'))localStorage.setItem('cd_save',JSON.stringify({tut:true,xp:x}))}catch(e){}},xp);const p=await ctx.newPage();
   p.on('pageerror',e=>errs.push(name+' PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(name+' CONSOLE '+m.text())});
   await p.goto('http://localhost:4173/game/');await p.waitForSelector('#title.on',{timeout:45000});return p}
 // ---- offline deathmatch weapons
@@ -253,6 +253,28 @@ await q.evaluate(()=>{const g=__game,c=g.CARS.find(c=>!c.police&&Math.abs(c.ry-1
  g.P.x=-60;g.P.z=60;g.P.y=g.groundY(-60,60);g.S.freeze=false});
 try{await q.waitForFunction(()=>__game.bots[0].car===window.__C2,null,{timeout:60000})}catch(e){}
 ok(await q.evaluate(()=>__game.bots[0].car===window.__C2),'a bot walks to a free car and gets in on its own');
+}
+// ---- phase J: 100 levels, level-based bots, shop upgrades and cars
+{
+for(const c of b.contexts())await c.close().catch(()=>{});
+const q=await mk('LVL',true,0);await q.waitForTimeout(500);
+const lv=await q.evaluate(()=>({a:__game.lvInfo(45).L,b:__game.lvInfo(46).L,c:__game.lvInfo(1e9).L}));console.log('lvl',JSON.stringify(lv));
+ok(lv.a===1&&lv.b===2&&lv.c===100,'level curve: easy start, 100 levels');
+await q.click('#go');await q.waitForTimeout(1200);
+ok(await q.evaluate(()=>__game.bots.filter(x=>x.on).length)===3,'level 1 Deathmatch has only 3 bots');
+await q.evaluate(()=>{const g=__game;g.SV.coins=6000;g.SV.xp=300000;});
+const q2=await mk('SHOP2');await q2.evaluate(()=>{__game.SV.coins=6000});
+await q2.click('#shopBtn');await q2.click('.it[data-k=wu][data-i=3]');await q2.click('.it[data-k=car][data-i=1]');
+const sh=await q2.evaluate(()=>({d:__game.W.rifle.dmg,n:__game.W.rifle.n,eq:__game.SV.eq.car,c:__game.SV.coins}));console.log('shop',JSON.stringify(sh));
+ok(sh.d===28&&sh.n==='Rifle II'&&sh.eq==='sport'&&sh.c===6000-200-800,'buy rifle upgrade and a car');
+await q2.screenshot({path:'out/95-shop2.png'});
+await q2.click('#shopx');await q2.click('#go');await q2.waitForTimeout(1500);
+const mc=await q2.evaluate(()=>{const g=__game,c=g.MYCAR;return c?{id:c.id,mine:c.mine,d:Math.hypot(c.x-g.P.x,c.z-g.P.z)}:null});console.log('mycar',JSON.stringify(mc));
+ok(mc&&mc.id==='sport'&&mc.d<12,'your bought car waits near you at the match start');
+await q2.evaluate(()=>{const g=__game,c=g.MYCAR;g.P.x=c.x+2.5;g.P.z=c.z;g.P.y=g.groundY(g.P.x,g.P.z)});await q2.waitForTimeout(800);
+await q2.keyboard.press('f');await q2.waitForTimeout(600);
+ok(await q2.evaluate(()=>__game.DR&&__game.DR.spec&&__game.DR.spec.maxV===25),'you can drive the bought car');
+await q2.screenshot({path:'out/96-mycar.png'});
 }
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
