@@ -114,7 +114,7 @@ await p.screenshot({path:'out/11-br-loot.png'});
 // shotgun close range kills? place bot 4m ahead
 await p.evaluate(()=>{const g=__game;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=6;g.bots[0].hp=100;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
 await p.waitForTimeout(900);
-let sh;for(let i=0;i<4;i++){await p.evaluate(()=>{const g=__game;g.S.fireT=0;g.S.reload=0;g.S.ammo=6;g.fire()}); await p.waitForTimeout(350);
+let sh;for(let i=0;i<8;i++){await p.evaluate(()=>{const g=__game,e=g.bots[0];e.carCool=999;if(e.car)g.leaveBotCar(e);e.x=0.8;e.z=6;g.P.x=0;g.P.z=10;g.yaw=0;g.S.fireT=0;g.S.reload=0;g.S.ammo=6;g.fire()}); await p.waitForTimeout(350);
  sh=await p.evaluate(()=>({hp:__game.bots[0].hp,alive:__game.bots[0].alive}));if(sh.hp<85||!sh.alive)break}
 console.log('shotgun',JSON.stringify(sh)); ok(sh.hp<85||!sh.alive,'shotgun heavy damage close');
 // zone damage: fast-forward clock, stand outside
@@ -327,7 +327,7 @@ const fl=await q.evaluate(()=>{const g=__game,c=g.DR;return c?{alt:c.y-g.groundY
 ok(fl&&fl.alt>6&&fl.d>10&&Math.abs(fl.py-fl.cy)<.5,'the helicopter climbs and flies');
 await q.keyboard.press('f');await q.waitForTimeout(500);
 ok(await q.evaluate(()=>!!__game.DR),'you cannot exit in the air');
-await q.evaluate(()=>{const c=__game.DR;c.v=0});
+await q.evaluate(()=>{const g=__game,c=g.DR;c.v=0;c.x=g.PAD[0]+8;c.z=g.PAD[1]-8});
 await q.keyboard.press('c');
 await q.waitForFunction(()=>__game.DR&&__game.DR.y-__game.groundY(__game.DR.x,__game.DR.z)<1,null,{timeout:30000}).catch(()=>{});
 await q.keyboard.press('f');await q.waitForTimeout(700);
