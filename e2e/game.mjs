@@ -196,7 +196,7 @@ let r=await mk('DIFF');await r.evaluate(()=>{__game.SV.xp=0});await r.click('#se
 ok(await r.evaluate(()=>__game.SV.diff==='hard'),'difficulty setting saved');
 await r.screenshot({path:'out/53-settings.png'});
 await r.click('#setx');await r.click('#goBR');await r.waitForTimeout(800);
-await r.evaluate(()=>{const g=__game;g.land();g.S.freeze=true;g.P.x=0;g.P.z=0;g.P.y=g.groundY(0,0);const b=g.bots[0];const L=g.loot.find(l=>l.t==='rifle');L.on=true;L.m.visible=true;b.alive=true;b.wp='pistol';b.target=null;b.x=L.x+12;b.z=L.z;b.y=g.groundY(b.x,b.z);b.lt=L;b.tt=5;for(const o of g.bots.slice(1)){o.x=-90;o.z=90}g.S.freeze=false;window.__L=L});
+await r.evaluate(()=>{const g=__game;g.land();g.S.freeze=true;g.P.x=0;g.P.z=0;g.P.y=g.groundY(0,0);const b=g.bots[0];const L=g.loot.find(l=>l.t==='rifle');L.on=true;L.m.visible=true;b.alive=true;b.wp='pistol';b.target=null;b.x=L.x+12;b.z=L.z;b.y=g.groundY(b.x,b.z);b.lt=L;b.tt=5;b.carCool=999;for(const o of g.bots.slice(1)){o.x=-90;o.z=90}g.S.freeze=false;window.__L=L});
 try{await r.waitForFunction(()=>__game.bots[0].wp==='rifle',null,{timeout:60000})}catch(e){}
 const lt=await r.evaluate(()=>({wp:__game.bots[0].wp,on:window.__L.on}));console.log('botloot',JSON.stringify(lt));
 ok(lt.wp==='rifle'&&!lt.on,'bot walks to a crate and picks up a better weapon');

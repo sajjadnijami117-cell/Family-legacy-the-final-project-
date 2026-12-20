@@ -706,7 +706,7 @@ function botThink(b,dt){
   if(b.gren>0&&b.grT<=0&&d>11&&d<30&&Math.random()<dt*.8*df.cour)botGren(b,t,d);
  }else{
   if(b.med>0&&b.hp<55&&b.heal<=0)b.heal=1.6;
-  if(!b.goCar&&b.carCool<=0&&b.heal<=0&&Math.random()<dt*.3){let nc=null,nd=30;for(const c of CARS){if(!carFree(c)||c.mine)continue;const d=Math.hypot(c.x-b.x,c.z-b.z);if(d<nd){nd=d;nc=c}}b.goCar=nc}
+  if(!b.goCar&&b.carCool<=0&&b.heal<=0&&!(BR&&b.lt&&b.lt.on)&&Math.random()<dt*.3){let nc=null,nd=30;for(const c of CARS){if(!carFree(c)||c.mine)continue;const d=Math.hypot(c.x-b.x,c.z-b.z);if(d<nd){nd=d;nc=c}}b.goCar=nc}
   if(b.goCar&&!carFree(b.goCar))b.goCar=null;
   if(b.heal>0){sp=0}
   else if(b.goCar){const c=b.goCar,d=Math.hypot(c.x-b.x,c.z-b.z);if(d<2.8)enterBotCar(b,c);else{mvx=(c.x-b.x)/d;mvz=(c.z-b.z)/d;sp=4.2;b.face=Math.atan2(mvx,mvz)}}
