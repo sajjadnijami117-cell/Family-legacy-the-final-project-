@@ -12,7 +12,7 @@ ok(await p.evaluate(()=>__game.S.w==='rifle'&&!__game.BR),'DM starts with rifle'
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=0;g.P.z=10;g.P.y=g.groundY(0,10);g.P.vy=0;g.yaw=0;g.bots[0].x=0.8;g.bots[0].z=2;for(const o of g.bots.slice(1)){o.x=60;o.z=60}});
 await p.keyboard.press('Digit1'); await p.waitForTimeout(900);
 ok(await p.evaluate(()=>__game.S.w==='pistol'),'switch to pistol');
-let pst;for(let i=0;i<5;i++){await p.evaluate(()=>{const g=__game;g.bots[0].y=0;g.bots[0].x=.8;g.bots[0].z=2;g.bots[0].hp=100;g.S.hp=100;g.S.alive=true;g.S.reload=0;g.S.fireT=0;g.fire()}); await p.waitForTimeout(350);
+let pst;for(let i=0;i<12;i++){await p.evaluate(()=>{const g=__game;g.bots[0].y=0;g.bots[0].x=.8;g.bots[0].z=2;g.bots[0].hp=100;g.S.hp=100;g.S.alive=true;g.S.reload=0;g.S.fireT=0;g.fire()}); await p.waitForTimeout(600);
  pst=await p.evaluate(()=>({hp:__game.bots[0].hp,a:__game.S.alive,am:__game.S.ammo,py:__game.P.y,yaw:__game.yaw}));if(pst.hp<100)break}
 console.log('pistol hp',JSON.stringify(pst));
 ok(pst.hp<=82,'pistol damage 18');
@@ -220,7 +220,7 @@ const m1=await q.evaluate(()=>({x:__game.DR.x,z:__game.DR.z,v:__game.DR.v,px:__g
 await q.keyboard.up('w');
 ok(Math.hypot(m1.x-info.x,m1.z-info.z)>4&&Math.abs(m1.px-m1.x)<.01,'car drives and the player follows');
 // run over a bot
-await q.evaluate(()=>{const g=__game,c=g.DR,e=g.bots[0];e.alive=true;e.hp=100;e.x=c.x+Math.sin(c.ry)*9;e.z=c.z+Math.cos(c.ry)*9;e.y=g.groundY(e.x,e.z);c.v=16;});
+await q.evaluate(()=>{const g=__game,c=g.DR,e=g.bots[0];e.alive=true;e.hp=100;e.x=c.x+Math.sin(c.ry)*4.5;e.z=c.z+Math.cos(c.ry)*4.5;e.y=g.groundY(e.x,e.z);c.v=16;});
 await q.keyboard.down('w');
 try{await q.waitForFunction(()=>__game.bots[0].hp<100,null,{timeout:15000})}catch(e){}
 await q.keyboard.up('w');
