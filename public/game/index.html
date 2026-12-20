@@ -262,6 +262,13 @@ function boat(x,z,ry){const g=new THREE.Group();g.position.set(x,-.55,z);g.rotat
 function pond(x,z,r){PONDS.push([x,z,r]);const p=new THREE.Mesh(new THREE.CircleGeometry(r,20),new THREE.MeshStandardMaterial({color:'#3a8a9a',roughness:.15,metalness:.5}));p.rotation.x=-Math.PI/2;p.position.set(x,groundY(x,z)+.03,z);world.add(p);colliders.push({x,z,r:r*.9})}
 
 pond(-18,-26,5);pond(20,32,4);
+// ---- east dock + sea rocks (boats sail on the sea around the island)
+const DOCKB=[106,3.2,Math.PI/2],ROCKS=[[150,70,6],[-140,-90,7],[60,-150,6],[-110,130,7],[170,-60,5],[-165,20,6],[20,165,6]];
+{const dk=M('#8a6338'),dk2=M('#6b4a2b');
+ box(13,.25,3.4,dk,100.5,.3,0);for(let x=95;x<=106;x+=2.2)for(const zz of[-1.5,1.5])box(.28,2.4,.28,dk2,x,-.7,zz);
+ for(const zz of[-1.7,1.7]){box(.12,.12,13,dk2,100.5,.95,zz).rotation.y=Math.PI/2;for(const x of[95,100.5,106])box(.12,.7,.12,dk2,x,.65,zz)}
+ box(.3,3,.3,dk2,106.3,1.6,-1.7);box(.9,.14,.3,M('#fff6d0',{emissive:'#fff6d0',emissiveIntensity:.8}),106.3,3.2,-1.7);
+ const rk=M('#6d7076');for(const[x,z,r]of ROCKS){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),rk);m.position.set(x,r*.25,z);m.scale.y=.75;m.castShadow=true;world.add(m);colliders.push({x,z,r:r*.95})}}
 // containers and towers
 {const cm=[M('#b5452f'),M('#2f6fa8'),M('#4f8a4a'),M('#d1a22f')];
  [[48,32,0],[52,38,1.57],[-18,-58,.4],[-14,-55,1.97],[62,-22,.8],[-48,-30,2.2],[22,-52,0],[-58,24,1.2],[28,48,.3],[-75,-40,.5],[90,-45,1.0],[-25,78,0]].forEach(([x,z,ry],i)=>{
@@ -323,6 +330,18 @@ function car(x,z,ry,color,police,spec){
   if(spec.kind==='truck')box(1.85,.9,1.6,M('#555a60'),0,1.35,-1.35,g)}
  const ks=spec?spec.sz:1,cols=[];for(const i of[-1.4,0,1.4]){const o={x:x+Math.sin(ry)*i*ks,z:z+Math.cos(ry)*i*ks,r:1.15*(spec?spec.sx:1)};colliders.push(o);cols.push(o)}
  const rec={g,x,z,ry,v:0,cols,police:!!police,y:g.position.y,spec:spec||null,rad:1.25*(spec?spec.sx:1),mine:false};CARS.push(rec);return rec}
+const BOATSPEC={row:{kind:'row',color:'#9a6a35',sx:1,sy:1,sz:1,maxV:9,acc:5,run:1,armor:.7},speed:{kind:'speed',color:'#e8e8ee',sx:1,sy:1,sz:1,maxV:22,acc:13,run:1.2,armor:.55},gun:{kind:'gun',color:'#3d4a3a',sx:1.1,sy:1,sz:1.1,maxV:15,acc:8,run:1.6,armor:.3}};
+function boatModel(x,z,ry,spec){
+ const g=new THREE.Group();g.position.set(x,-.55,z);g.rotation.y=ry;world.add(g);
+ const body=M(spec.color),dark=M('#2a2d31'),wd=M('#6b4528'),glass=M('#1b2a38',{roughness:.2,metalness:.4});
+ box(2,.6,4.2,body,0,.3,0,g);box(1.4,.55,1.5,body,0,.32,2.65,g);box(.6,.5,.9,body,0,.33,3.55,g);
+ box(1.6,.08,3.6,spec.kind==='row'?wd:dark,0,.62,-.1,g);
+ if(spec.kind==='row'){box(1.7,.1,.3,wd,0,.75,.2,g);box(1.7,.1,.3,wd,0,.75,-1.1,g);for(const s of[-1,1]){const o=box(.07,.07,2.2,wd,s*1.45,.95,-.4,g);o.rotation.y=s*.35}}
+ else{box(1.3,.4,.9,dark,0,.85,-1.0,g);box(1.4,.5,.06,glass,0,1.2,-.4,g).rotation.x=-.4;box(.5,.8,.45,dark,0,.55,-2.35,g);
+  box(1.2,.1,.06,M('#ffffe0',{emissive:'#ffffe0',emissiveIntensity:.5}),0,.7,3.2,g)}
+ if(spec.kind==='gun'){box(1.5,.9,1.6,M('#2f3a2e'),0,1.1,-.9,g);box(1.1,.35,.06,glass,0,1.35,-.08,g);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,.4,8),dark);t.position.set(0,1.55,.9);t.castShadow=true;g.add(t);box(.12,.12,1.3,dark,0,1.6,1.5,g)}
+ const rec={g,x,z,ry,v:0,cols:[],police:false,y:-.55,spec,rad:1.3*spec.sx,mine:true,boat:true,driver:null};CARS.push(rec);return rec}
 function roadStrip(ax,az,bx,bz,wd,off,dy,color){
  const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/2),dx=(bx-ax)/L,dz=(bz-az)/L,px=-dz,pz=dx,pos=[],idx=[];
  for(let i=0;i<=n;i++){const t=i/n,cx=ax+(bx-ax)*t+px*off,cz=az+(bz-az)*t+pz*off;
@@ -477,10 +496,10 @@ function update(dt){
   const tf=Math.atan2(wx,wz);let d=tf-P.face;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;if(aimT<=0)P.face+=d*Math.min(1,dt*14);
  }else{const k=Math.max(0,1-dt*12);P.vx*=k;P.vz*=k}
  if(!DR&&playing&&S.alive&&!S.over&&(jumpQ||keys.Space)&&P.ground){P.vy=7.4;P.ground=false}jumpQ=false;
- P.vy-=22*dt;if(P.drop)P.vy=-9;const yPrev=P.y;P.y+=P.vy*dt;{const fl=floorAt(P.x,P.z,Math.max(P.y,yPrev));if(P.y<=fl){P.y=fl;P.vy=0;P.ground=true;if(P.drop){P.drop=false;toast('Landed!');placeMyCar()}}else if(P.ground&&P.y-fl<.5){P.y=fl;P.vy=0}else if(P.y-fl>.05)P.ground=false}
+ P.vy-=22*dt;if(P.drop)P.vy=-9;const yPrev=P.y;P.y+=P.vy*dt;{const fl=floorAt(P.x,P.z,Math.max(P.y,yPrev));if(P.y<=fl){P.y=fl;P.vy=0;P.ground=true;if(P.drop){P.drop=false;toast('Landed!');placeMyCar();placeMyBoat()}}else if(P.ground&&P.y-fl<.5){P.y=fl;P.vy=0}else if(P.y-fl>.05)P.ground=false}
  P.x+=P.vx*dt;P.z+=P.vz*dt;
  if(!DR&&P.y-groundY(P.x,P.z)<1.2)for(const c of colliders){const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz),m=c.r+.45;if(d<m&&d>0){P.x=c.x+dx/d*m;P.z=c.z+dz/d*m}}
- const dc=Math.hypot(P.x,P.z),lim=ISLAND-1.5;if(dc>lim){P.x*=lim/dc;P.z*=lim/dc}
+ const dc=Math.hypot(P.x,P.z),lim=ISLAND-1.5;if(!DR&&dc>lim){P.x*=lim/dc;P.z*=lim/dc}
  const spd=Math.hypot(P.vx,P.vz),u=player.userData,amt=Math.min(1,spd/3.5);
  P.ph+=spd*dt*1.7;const sw=Math.sin(P.ph)*amt*.9;
  u.legL.rotation.x=sw;u.legR.rotation.x=-sw;u.armL.rotation.x=-1.1+Math.sin(P.ph+1)*.08*amt;u.armR.rotation.x=-1.25+Math.sin(P.ph)*.05*amt;
@@ -519,33 +538,36 @@ const NAMES=['Rahim','Karim','Sumon','Joba','Mitu','Salma','Roni','Hasan','Nasir
 const WIN_KILLS=10,MATCH_T=180,MAG=30;
 const S={hp:100,alive:true,ammo:MAG,reserve:120,reload:0,fireT:0,kills:0,deaths:0,respT:0,firing:false,over:false,time:MATCH_T,freeze:false};
 let DR=null,NEARCAR=null,engT=0;
-function enterCar(c){if(DR||!c||!carFree(c))return;DR=c;c.driver=me;for(const o of c.cols){const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1)}c.v=0;player.visible=false;S.firing=false;P.ads=false;P.crTarget=false;$('bCrouch').classList.remove('on');toast('Driving · W/S gas & brake · A/D steer · F to get out')}
+function enterCar(c){if(DR||!c||!carFree(c))return;DR=c;c.driver=me;for(const o of c.cols){const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1)}c.v=0;player.visible=false;S.firing=false;P.ads=false;P.crTarget=false;$('bCrouch').classList.remove('on');toast((c.boat?'Sailing':'Driving')+' · W/S gas & brake · A/D steer · F to get out')}
 function exitCar(){if(!DR)return;const c=DR;DR=null;c.driver=null;player.visible=true;c.v=0;
  const ks=c.spec?c.spec.sz:1,offs=[-1.4*ks,0,1.4*ks];c.cols.forEach((o,i)=>{o.x=c.x+Math.sin(c.ry)*offs[i];o.z=c.z+Math.cos(c.ry)*offs[i];colliders.push(o)});
  const rx=Math.cos(c.ry),rz=-Math.sin(c.ry);let px=c.x+rx*2.7,pz=c.z+rz*2.7;
  for(const[sx,sz]of[[rx*2.7,rz*2.7],[-rx*2.7,-rz*2.7],[-Math.sin(c.ry)*3.4,-Math.cos(c.ry)*3.4],[Math.sin(c.ry)*3.4,Math.cos(c.ry)*3.4]]){const x=c.x+sx,z=c.z+sz;if(!colliders.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.7)){px=x;pz=z;break}}
- P.x=px;P.z=pz;P.y=floorAt(px,pz,P.y+1);P.vy=0;P.vx=P.vz=0;P.ground=true;c.y=c.g.position.y}
+ if(c.boat){const d0=Math.hypot(c.x,c.z)||1,ux=c.x/d0,uz=c.z/d0;let r=d0;while(r>60&&groundY(ux*r,uz*r)<-.3)r-=1;r=Math.min(r-1.5,ISLAND-6);px=ux*r;pz=uz*r;if(d0-r>12)toast('You swam back to shore')}
+ P.x=px;P.z=pz;P.y=floorAt(px,pz,5);P.vy=0;P.vx=P.vz=0;P.ground=true;c.y=c.g.position.y}
 function toggleCar(){if(!playing||paused||S.over)return;if(DR){exitCar();return}if(NEARCAR&&S.alive&&!ONLINE&&!P.drop)enterCar(NEARCAR)}
 function driveCar(c,dt,th,ix,owner){
  const sp=c.spec||DEFSPEC;let v=c.v;const maxV=owner===me?sp.maxV:13;
- if(th>.1)v+=(v<0?20:sp.acc)*th*dt;else if(th<-.1)v-=(v>0?22:7)*(-th)*dt;else v*=Math.max(0,1-dt*1.3);
+ if(th>.1)v+=(v<0?20:sp.acc)*th*dt;else if(th<-.1)v-=(v>0?22:7)*(-th)*dt;else v*=Math.max(0,1-dt*(c.boat?.55:1.3));
  v=clamp(v,-7,maxV);if(Math.abs(v)<.15&&Math.abs(th)<.1)v=0;
- c.ry-=ix*1.75*clamp(Math.abs(v)/5,0,1)*Math.sign(v)*dt;
+ c.ry-=ix*(c.boat?1.3*clamp(Math.abs(v)/3,.3,1):1.75*clamp(Math.abs(v)/5,0,1))*Math.sign(v)*dt;
  let nx=c.x+Math.sin(c.ry)*v*dt,nz=c.z+Math.cos(c.ry)*v*dt;
  for(const o of colliders){const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),m=o.r+(c.rad||1.25);if(d<m&&d>0){nx=o.x+dx/d*m;nz=o.z+dz/d*m;if(Math.abs(v)>9)snd('hit',owner===me?1:.4);v*=.35}}
- const dc=Math.hypot(nx,nz),lim=ISLAND-3;if(dc>lim){nx*=lim/dc;nz*=lim/dc;v*=.5}
+ const dc=Math.hypot(nx,nz),lim=ISLAND-3;if(!c.boat&&dc>lim){nx*=lim/dc;nz*=lim/dc;v*=.5}
+ if(c.boat&&(groundY(nx,nz)>-.8||dc>185)){if(Math.abs(v)>6)snd('hit',owner===me?1:.4);nx=c.x;nz=c.z;v*=.3}
  c.x=nx;c.z=nz;c.v=v;
  if(Math.abs(v)>5){const fx=c.x+Math.sin(c.ry)*Math.sign(v)*1.3,fz=c.z+Math.cos(c.ry)*Math.sign(v)*1.3;
   if(owner===me){for(const e of activeBots){if(!e.alive||e.runT>0||e.car)continue;if(Math.hypot(e.x-fx,e.z-fz)<1.9){e.runT=.8;damage(e,Math.min(150,Math.round(Math.abs(v)*4.5*sp.run)),me);c.v*=.88;snd('hit')}}}
   else if(S.alive&&!S.over&&!DR&&!P.drop&&(c.hitMe||0)<=0&&Math.hypot(P.x-fx,P.z-fz)<1.9){c.hitMe=.9;damage(me,Math.min(70,Math.round(Math.abs(v)*3.5*sp.run)),owner);c.v*=.88}}
  c.hitMe=(c.hitMe||0)-dt;
+ if(c.boat){c.y=-.55+Math.sin(performance.now()/450+c.x*.3)*.07;c.g.rotation.z=Math.sin(performance.now()/620+c.z*.2)*.035}
  c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.ry;
 }
 function carStep(dt,ix,iz){
  const c=DR;if(!S.alive||S.over){exitCar();return}
  for(const e of activeBots){if(e.runT>0)e.runT-=dt}
- c.y=P.y;driveCar(c,dt,-iz,ix,me);
- P.x=c.x;P.z=c.z;P.vx=P.vz=0;
+ if(!c.boat)c.y=P.y;driveCar(c,dt,-iz,ix,me);
+ P.x=c.x;P.z=c.z;P.vx=P.vz=0;if(c.boat){P.y=-.25;P.vy=0}
  let d=(c.ry+Math.PI)-yaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;yaw+=d*Math.min(1,dt*3.5);
  P.face=c.ry;engT-=dt;if(engT<=0){engT=.22;tone(60+Math.abs(c.v)*5,55+Math.abs(c.v)*5,.3,.05,'sawtooth')}
 }
@@ -585,10 +607,15 @@ function placeMyCar(){if(ONLINE)return;const id=SV.eq.car,spec=CARSPEC[id];
  const c=MYCAR;if(c.driver)return;
  c.x=px;c.z=pz;c.ry=ry;c.v=0;c.y=groundY(px,pz);c.g.position.set(px,c.y,pz);c.g.rotation.y=ry;
  const ks=spec.sz;[-1.4*ks,0,1.4*ks].forEach((o,i)=>{const q=c.cols[i];q.x=px+Math.sin(ry)*o;q.z=pz+Math.cos(ry)*o;if(!colliders.includes(q))colliders.push(q)})}
+let MYBOAT=null;
+function placeMyBoat(){if(ONLINE)return;const id=SV.eq.boat,spec=BOATSPEC[id];
+ if(MYBOAT&&(!spec||MYBOAT.id!==id)){if(DR===MYBOAT)exitCar();removeCar(MYBOAT);MYBOAT=null}
+ if(!spec)return;if(!MYBOAT){MYBOAT=boatModel(DOCKB[0],DOCKB[1],DOCKB[2],spec);MYBOAT.id=id}
+ const c=MYBOAT;if(c.driver)return;c.x=DOCKB[0];c.z=DOCKB[1];c.ry=DOCKB[2];c.v=0;c.y=-.55;c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.ry}
 function carUI(){
  let near=null,bd=3.8;if(!DR&&playing&&S.alive&&!S.over&&!ONLINE&&!P.drop&&!paused)for(const c of CARS){if(c.driver)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;near=c}}
  NEARCAR=near;const show=!!(DR||near);$('bCar').classList.toggle('show',show);$('bCar').textContent=DR?'🚪':'🚗';
- const h=$('carHint');h.classList.toggle('show',show);if(show)h.textContent=DR?'🚗 '+Math.round(Math.abs(DR.v)*3.6)+' km/h · F / 🚪 to get out':'Press F or tap 🚗 to drive'}
+ const h=$('carHint');h.classList.toggle('show',show);if(show)h.textContent=DR?(DR.boat?'🚤 ':'🚗 ')+Math.round(Math.abs(DR.v)*3.6)+' km/h · F / 🚪 to get out':NEARCAR.boat?'Press F or tap 🚗 to sail':'Press F or tap 🚗 to drive'}
 $('bCar').addEventListener('touchstart',e=>{e.preventDefault();toggleCar()},{passive:false});$('bCar').addEventListener('click',toggleCar);
 addEventListener('keydown',e=>{if(e.code==='KeyF')toggleCar()});
 let aimT=0;
@@ -751,7 +778,7 @@ function resetMatch(){
  {const q=farSpawn();P.x=q[0];P.z=q[1];P.vx=P.vz=0;if(BR){const a=Math.random()*6.283,d=Math.random()*60;P.x=Math.cos(a)*d;P.z=Math.sin(a)*d;P.y=70;P.vy=0;P.ground=false;P.drop=true;toast('Parachuting in — steer with WASD')}else P.drop=false}
  bots.forEach(b=>{b.kills=0;b.deaths=0;if(b.on)reviveBot(b);b.g.visible=!ONLINE&&b.on});$('end').classList.remove('on');$('dead').style.display='none';$('feed').innerHTML='';
  brReset();
- if(!BR)placeMyCar();
+ if(!BR){placeMyCar();placeMyBoat()}
 }
 let paused=false;
 function setPause(v){if(!playing||S.over)return;if(v&&$('tut').classList.contains('on'))return;paused=v&&!ONLINE;$('pause').classList.toggle('on',v);$('pauseS').textContent=ONLINE?'Online match keeps running while you pause':'';if(v){S.firing=false;try{document.exitPointerLock?.()}catch(e){}}}
@@ -911,6 +938,7 @@ function bakeMap(){
  g.fillStyle='#c0553a';g.strokeStyle='#2b1a0c';g.lineWidth=1;for(const[x,z]of HUTS){const[a,b]=T(x,z);g.fillRect(a-4,b-4,8,8);g.strokeRect(a-4,b-4,8,8)}
  g.fillStyle='#e07b39';for(const[x,z,ry]of CONT){const[a,b]=T(x,z);g.save();g.translate(a,b);g.rotate(-ry);g.fillRect(-6,-2.5,12,5);g.restore()}
  g.fillStyle='#ffd23c';g.strokeStyle='#000';for(const[x,z]of TOW){const[a,b]=T(x,z);g.beginPath();g.moveTo(a,b-6);g.lineTo(a+6,b);g.lineTo(a,b+6);g.lineTo(a-6,b);g.closePath();g.fill();g.stroke()}
+ g.font='bold 20px sans-serif';g.textAlign='center';g.textBaseline='middle';{const[a,b]=T(100,0);g.fillText('⚓',a,b)}
  mapImg=cv}
 function tri(g,x,y,a,s,fill,stroke){g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-s);g.lineTo(s*.75,s*.8);g.lineTo(-s*.75,s*.8);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}g.restore()}
 const LOOTC={shotgun:'#ff8a3c',rifle:'#ffd23c',sniper:'#c86bff',ammo:'#6bd0ff',med:'#58e07a',armor:'#9aa7b5',helmet:'#e0c070',gren:'#4caf50'};
@@ -1019,9 +1047,11 @@ if(!SV.eq||typeof SV.eq.shirt!=='string')SV.eq={shirt:'',chute:'#e8e8e0'};
 if(!/^#[0-9a-f]{6}$/i.test(SV.eq.shirt)||SV.eq.shirt==='#d6402f')SV.eq.shirt=DEF_SHIRT;
 if(!SV.own.shirt.includes(DEF_SHIRT))SV.own.shirt.push(DEF_SHIRT);
 if(!Array.isArray(SV.own.wu))SV.own.wu=[];if(!Array.isArray(SV.own.car))SV.own.car=[];if(!SV.own.car.includes('none'))SV.own.car.unshift('none');if(typeof SV.eq.car!=='string'||!SV.own.car.includes(SV.eq.car))SV.eq.car='none';
+if(!Array.isArray(SV.own.boat))SV.own.boat=[];if(!SV.own.boat.includes('none'))SV.own.boat.unshift('none');if(typeof SV.eq.boat!=='string'||!SV.own.boat.includes(SV.eq.boat))SV.eq.boat='none';
 const SHOP={shirt:[[DEF_SHIRT,'Grey (default)',0],['#2e86c1','Blue',60,1],['#1e8449','Green',60,2],['#222831','Black',100,3],['#d4a017','Gold',150,6],['#8e44ad','Purple',100,4],['#a08c64','Desert',90,8],['#1f3a5f','Navy',120,12],['#4b5d3a','Camo green',150,18],['#b3202a','Crimson',220,30],['#39ff88','Neon green',400,45],['#f2f2f2','Arctic white',600,60]],
  chute:[['#e8e8e0','White',0],['#d33333','Red',40,1],['#2e86c1','Blue',40,1],['#ffd23c','Gold',80,4],['#ff7ac8','Pink',60,10],['#222222','Black',120,20],['#39ff88','Neon',250,35],['#8e44ad','Purple',350,55]],
  car:[['none','On foot (no car)',0,1],['sport','Sports Coupe',800,15,'fast'],['jeep','Jeep',1500,25,'tough'],['truck','Heavy Truck',3000,40,'crushes enemies'],['swat','Interceptor',5000,60,'fast + armored']],
+ boat:[['none','No boat',0,1],['row','Rowboat',600,10,'slow, cheap'],['speed','Speedboat',1800,30,'very fast'],['gun','Armored Gunboat',4000,50,'fast + tough']],
  wu:[['pistol1','Pistol II',100,4,'+15% dmg'],['pistol2','Pistol III',300,15,'+30% dmg'],['pistol3','Pistol IV',800,40,'+45% dmg'],
   ['rifle1','Rifle II',200,8,'+15% dmg, +5 mag'],['rifle2','Rifle III',600,25,'+30% dmg'],['rifle3','Rifle IV',1500,55,'+45% dmg'],
   ['shotgun1','Shotgun II',250,12,'+15% dmg'],['shotgun2','Shotgun III',700,30,'+30% dmg'],['shotgun3','Shotgun IV',1800,60,'+45% dmg'],
@@ -1045,13 +1075,13 @@ function applyHand(){document.body.classList.toggle('lefty',SV.lefty);const els=
 function coinsText(){$('coinsT').textContent='🪙 Coins: '+bn(SV.coins);lvText()}
 function renderShop(){
  $('shopc').textContent='🪙 Coins: '+bn(SV.coins)+' · Level '+bn(lvInfo(SV.xp).L)+' · Earn coins for kills and wins';
- const lv=lvInfo(SV.xp).L;let h='';for(const [k,t] of [['shirt','Outfit color'],['chute','Parachute color'],['car','Your car (waits for you at the start of each match)'],['wu','Weapon upgrades']]){h+='<h3>'+t+'</h3>';
+ const lv=lvInfo(SV.xp).L;let h='';for(const [k,t] of [['shirt','Outfit color'],['chute','Parachute color'],['car','Your car (waits for you at the start of each match)'],['boat','Your boat (moored at the ⚓ east dock)'],['wu','Weapon upgrades']]){h+='<h3>'+t+'</h3>';
   SHOP[k].forEach((it,i)=>{const own=SV.own[k].includes(it[0]),eq=SV.eq[k]===it[0];let st;
    if(k==='wu')st=own?'Owned':!prevOwn(it)?'🔒 Needs previous':lv<it[3]?'🔒 Level '+it[3]:'🪙 '+bn(it[2]);
    else st=eq?'Equipped':own?'Equip':lv<(it[3]||1)?'🔒 Level '+it[3]:'🪙 '+bn(it[2]);
-   const sw=k==='car'?'<i class="em">🚗</i>':k==='wu'?'<i class="em">🔫</i>':'<i style="background:'+it[0]+'"></i>';
+   const sw=k==='car'?'<i class="em">🚗</i>':k==='boat'?'<i class="em">🚤</i>':k==='wu'?'<i class="em">🔫</i>':'<i style="background:'+it[0]+'"></i>';
    h+='<button class="btn alt it" data-k="'+k+'" data-i="'+i+'">'+sw+it[1]+(it[4]?' <small>('+it[4]+')</small>':'')+' · '+st+'</button>'})}
- h+='<h3>Coming soon</h3><button class="btn alt it">🚤 Boat · Coming soon</button><button class="btn alt it">🚁 Helicopter · Coming soon</button>';
+ h+='<h3>Coming soon</h3><button class="btn alt it">🚁 Helicopter · Coming soon</button>';
  $('shopl').innerHTML=h}
 $('shopl').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b||!b.dataset.k)return;const k=b.dataset.k,it=SHOP[k][+b.dataset.i];
  if(!SV.own[k].includes(it[0])){if(k==='wu'&&!prevOwn(it)){$('shopc').textContent='Buy the previous upgrade first';return}if(lvInfo(SV.xp).L<(it[3]||1)){$('shopc').textContent='Reach level '+it[3]+' to unlock this';return}if(SV.coins<it[2]){$('shopc').textContent='Not enough coins!';return}SV.coins-=it[2];SV.own[k].push(it[0])}
@@ -1099,7 +1129,7 @@ $('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'Warrior').sli
  catch(e){$('omsg').textContent='Could not join: '+(e&&e.message||e)}
  $('ojoin').disabled=false};
 $('load').classList.remove('on');$('title').classList.add('on');
-window.__game={placeMyCar,CARSPEC,applyUpgrades,W,get MYCAR(){return MYCAR},enterBotCar,leaveBotCar,CARS,enterCar,exitCar,toggleCar,get DR(){return DR},makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
+window.__game={placeMyBoat,BOATSPEC,DOCKB,get MYBOAT(){return MYBOAT},placeMyCar,CARSPEC,applyUpgrades,W,get MYCAR(){return MYCAR},enterBotCar,leaveBotCar,CARS,enterCar,exitCar,toggleCar,get DR(){return DR},makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
 }catch(e){$('load').classList.remove('on');$('err').classList.add('on');$('errm').textContent=String(e&&e.message||e);console.error(e)}
 </script>
 </body>
