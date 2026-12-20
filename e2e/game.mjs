@@ -25,7 +25,7 @@ ok(await p.evaluate(()=>__game.bots[0].hp)===75,'fist damage 25');
 await p.evaluate(()=>{const g=__game;g.bots[0].hp=100;g.bots[0].x=0.8;g.bots[0].z=2});
 await p.evaluate(()=>{__game.S.fireT=0;__game.fire()}); await p.waitForTimeout(300);
 ok(await p.evaluate(()=>__game.bots[0].hp)===100,'fist has short reach');
-await p.evaluate(()=>{const g=__game;g.bots[0].x=-20;g.bots[0].z=-20;g.bots[0].hp=100;g.S.gren=2;g.throwGren()});
+await p.evaluate(()=>{const g=__game;g.bots[0].x=-20;g.bots[0].z=-20;g.bots[0].hp=100;g.S.gren=2;for(const o of g.bots)o.gren=0;g.throwGren()});
 const g1=await p.evaluate(()=>({n:__game.gl.length,g:__game.S.gren})); ok(g1.n===1&&g1.g===1,'grenade thrown');
 await p.evaluate(()=>{const g=__game,b=g.bots[0],q=g.gl[0];q.x=b.x;q.z=b.z;q.y=.3;q.vx=q.vy=q.vz=0;q.t=.1});
 await p.waitForTimeout(2500);
