@@ -304,5 +304,35 @@ await q.keyboard.press('f');await q.waitForTimeout(600);
 const ex=await q.evaluate(()=>{const g=__game;return{dr:!!g.DR,d:Math.hypot(g.P.x,g.P.z),y:g.P.y}});console.log('exit',JSON.stringify(ex));
 ok(!ex.dr&&ex.d<105&&ex.y>-1,'leaving the boat puts you on shore');
 }
+// ---- phase L: helicopter
+{
+for(const c of b.contexts())await c.close().catch(()=>{});
+const q=await mk('HELI');await q.evaluate(()=>{__game.SV.coins=6000});
+await q.click('#shopBtn');await q.click('.it[data-k="heli"][data-i="1"]');
+const hs=await q.evaluate(()=>({eq:__game.SV.eq.heli,c:__game.SV.coins}));console.log('helishop',JSON.stringify(hs));
+ok(hs.eq==='scout'&&hs.c===6000-2500,'buy a helicopter in the shop');
+await q.screenshot({path:'out/99-shop-heli.png'});
+await q.click('#shopx');await q.click('#go');await q.waitForTimeout(1500);
+const mh=await q.evaluate(()=>{const g=__game,c=g.MYHELI;return c?{id:c.id,x:c.x,z:c.z,pad:g.PAD,gy:g.groundY(c.x,c.z),y:c.y}:null});console.log('myheli',JSON.stringify(mh));
+ok(mh&&mh.id==='scout'&&Math.abs(mh.y-mh.gy)<.5,'your helicopter waits on the helipad');
+await q.evaluate(()=>{const g=__game,c=g.MYHELI;g.P.x=c.x+3;g.P.z=c.z;g.P.y=g.groundY(c.x+3,c.z)});await q.waitForTimeout(800);
+await q.keyboard.press('f');await q.waitForTimeout(600);
+ok(await q.evaluate(()=>!!(__game.DR&&__game.DR.heli)),'F gets you into the helicopter');
+await q.keyboard.down('Space');
+await q.waitForFunction(()=>__game.DR&&__game.DR.y-__game.groundY(__game.DR.x,__game.DR.z)>9,null,{timeout:30000}).catch(()=>{});
+await q.keyboard.up('Space');
+await q.keyboard.down('w');await q.waitForTimeout(3500);await q.keyboard.up('w');
+await q.screenshot({path:'out/100-heli.png'});
+const fl=await q.evaluate(()=>{const g=__game,c=g.DR;return c?{alt:c.y-g.groundY(c.x,c.z),d:Math.hypot(c.x-g.PAD[0],c.z-g.PAD[1]),py:g.P.y,cy:c.y}:null});console.log('fly',JSON.stringify(fl));
+ok(fl&&fl.alt>6&&fl.d>10&&Math.abs(fl.py-fl.cy)<.5,'the helicopter climbs and flies');
+await q.keyboard.press('f');await q.waitForTimeout(500);
+ok(await q.evaluate(()=>!!__game.DR),'you cannot exit in the air');
+await q.evaluate(()=>{const c=__game.DR;c.v=0});
+await q.keyboard.press('c');
+await q.waitForFunction(()=>__game.DR&&__game.DR.y-__game.groundY(__game.DR.x,__game.DR.z)<1,null,{timeout:30000}).catch(()=>{});
+await q.keyboard.press('f');await q.waitForTimeout(700);
+const ld=await q.evaluate(()=>{const g=__game;return{dr:!!g.DR,y:g.P.y,gy:g.groundY(g.P.x,g.P.z)}});console.log('land',JSON.stringify(ld));
+ok(!ld.dr&&Math.abs(ld.y-ld.gy)<1.5,'land and get out');
+}
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
