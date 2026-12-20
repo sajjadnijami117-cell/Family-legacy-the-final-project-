@@ -277,5 +277,32 @@ await q2.keyboard.press('f');await q2.waitForTimeout(600);
 ok(await q2.evaluate(()=>__game.DR&&__game.DR.spec&&__game.DR.spec.maxV===25),'you can drive the bought car');
 await q2.screenshot({path:'out/96-mycar.png'});
 }
+// ---- phase K: boats
+{
+for(const c of b.contexts())await c.close().catch(()=>{});
+const q=await mk('BOAT');await q.evaluate(()=>{__game.SV.coins=6000});
+await q.click('#shopBtn');await q.click('.it[data-k="boat"][data-i="2"]');
+const bs=await q.evaluate(()=>({eq:__game.SV.eq.boat,c:__game.SV.coins}));console.log('boatshop',JSON.stringify(bs));
+ok(bs.eq==='speed'&&bs.c===6000-1800,'buy a speedboat in the shop');
+await q.screenshot({path:'out/97-shop-boat.png'});
+await q.click('#shopx');await q.click('#go');await q.waitForTimeout(1500);
+const mb=await q.evaluate(()=>{const g=__game,c=g.MYBOAT;return c?{id:c.id,x:c.x,z:c.z,w:g.groundY(c.x,c.z)}:null});console.log('myboat',JSON.stringify(mb));
+ok(mb&&mb.id==='speed'&&mb.w<-.8,'your boat is moored at the dock, on water');
+await q.evaluate(()=>{const g=__game;g.P.x=103;g.P.z=1.5;g.P.y=g.groundY(103,1.5)});await q.waitForTimeout(800);
+await q.keyboard.press('f');await q.waitForTimeout(600);
+ok(await q.evaluate(()=>!!(__game.DR&&__game.DR.boat)),'F gets you into the boat');
+await q.keyboard.down('w');
+await q.waitForFunction(()=>__game.DR&&__game.DR.x>125,null,{timeout:30000}).catch(()=>{});
+await q.screenshot({path:'out/98-boat.png'});
+const sail=await q.evaluate(()=>{const g=__game,c=g.DR;return c?{x:c.x,z:c.z,w:g.groundY(c.x,c.z),px:g.P.x,py:g.P.y}:null});console.log('sail',JSON.stringify(sail));
+ok(sail&&sail.x>125&&sail.w<-.8&&Math.abs(sail.px-sail.x)<1,'the boat sails out to sea');
+await q.keyboard.up('w');
+await q.evaluate(()=>{const c=__game.DR;c.x=-100;c.z=100;c.v=0});
+await q.keyboard.down('w');await q.waitForTimeout(3000);await q.keyboard.up('w');
+ok(await q.evaluate(()=>{const g=__game,c=g.DR;return !!c&&g.groundY(c.x,c.z)<-.8}),'the boat cannot sail onto land');
+await q.keyboard.press('f');await q.waitForTimeout(600);
+const ex=await q.evaluate(()=>{const g=__game;return{dr:!!g.DR,d:Math.hypot(g.P.x,g.P.z),y:g.P.y}});console.log('exit',JSON.stringify(ex));
+ok(!ex.dr&&ex.d<105&&ex.y>-1,'leaving the boat puts you on shore');
+}
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
