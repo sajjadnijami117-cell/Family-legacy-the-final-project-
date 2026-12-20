@@ -203,5 +203,29 @@ await r.evaluate(()=>__game.endMatch(5));await r.waitForTimeout(400);
 ok(await r.evaluate(()=>document.querySelectorAll('#sb tr').length>=3),'BR scoreboard shows');
 await r.screenshot({path:'out/54-br-score.png'});
 }
+// ---- phase H: driving
+{
+for(const c of b.contexts())await c.close().catch(()=>{});
+const q=await mk('CAR');await q.click('#go');await q.waitForTimeout(800);
+const info=await q.evaluate(()=>{const g=__game,c=g.CARS.find(c=>!c.police&&Math.abs(c.ry-1.57)<.01&&Math.abs(c.z)<4);g.S.freeze=true;for(const o of g.bots){o.x=90;o.z=90}
+ g.P.x=c.x;g.P.z=c.z+3.2;g.P.y=g.groundY(g.P.x,g.P.z);g.P.vy=0;g.yaw=0;return{x:c.x,z:c.z,n:g.CARS.length}});console.log('cars',JSON.stringify(info));
+await q.waitForTimeout(700);
+ok(await q.evaluate(()=>document.getElementById('carHint').classList.contains('show')),'car prompt appears near a car');
+await q.keyboard.press('f');await q.waitForTimeout(500);
+ok(await q.evaluate(()=>!!__game.DR),'press F to get in the car');
+await q.keyboard.down('w');await q.waitForTimeout(3500);await q.screenshot({path:'out/90-driving.png'});
+const m1=await q.evaluate(()=>({x:__game.DR.x,z:__game.DR.z,v:__game.DR.v,px:__game.P.x}));console.log('drive',JSON.stringify(m1));
+await q.keyboard.up('w');
+ok(Math.hypot(m1.x-info.x,m1.z-info.z)>4&&Math.abs(m1.px-m1.x)<.01,'car drives and the player follows');
+// run over a bot
+await q.evaluate(()=>{const g=__game,c=g.DR,e=g.bots[0];e.alive=true;e.hp=100;e.x=c.x+Math.sin(c.ry)*9;e.z=c.z+Math.cos(c.ry)*9;e.y=g.groundY(e.x,e.z);c.v=16;});
+await q.keyboard.down('w');
+try{await q.waitForFunction(()=>__game.bots[0].hp<100,null,{timeout:15000})}catch(e){}
+await q.keyboard.up('w');
+ok(await q.evaluate(()=>__game.bots[0].hp<100),'car runs over an enemy');
+await q.keyboard.press('f');await q.waitForTimeout(500);
+ok(await q.evaluate(()=>!__game.DR&&document.getElementById('carHint')!==null),'press F to get out');
+await q.screenshot({path:'out/91-exit.png'});
+}
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);

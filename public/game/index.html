@@ -94,6 +94,10 @@ input{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radiu
 .tb.on{border-color:#ffd36b;background:rgba(233,199,101,.45)}
 #shopl{display:flex;flex-wrap:wrap;justify-content:center;max-width:760px;max-height:54vh;overflow:auto}#shopl h3{width:100%;margin:6px 0 0;color:var(--gold2);font-size:16px}
 .it{display:flex;align-items:center;gap:8px;font-size:14px!important;padding:7px 14px!important}.it i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;display:inline-block}
+#bCar{width:calc(var(--b)*.95);height:calc(var(--b)*.95);right:calc(max(22px,env(safe-area-inset-right)) + var(--b)*1.35);bottom:calc(max(24px,6vh) + var(--b)*3.25);font-size:clamp(20px,5vh,30px)}
+body.touch.play #bCar:not(.show){display:none}
+#carHint{position:fixed;left:50%;transform:translateX(-50%);bottom:clamp(60px,22vh,120px);z-index:3;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(233,199,101,.7);border-radius:10px;padding:4px 12px;font-size:clamp(12px,2.8vh,16px);display:none;pointer-events:none}
+#carHint.show{display:block}
 #xpbar{width:min(60vw,260px);height:9px;border-radius:6px;background:rgba(255,255,255,.22);margin:2px auto 8px;overflow:hidden}#xpbar i{display:block;height:100%;width:0;background:linear-gradient(#7af09a,#2fb85a)}
 #pauseB{position:fixed;left:calc(max(10px,env(safe-area-inset-left)) + clamp(100px,30vh,170px) + 10px);top:max(8px,env(safe-area-inset-top));z-index:4;width:38px;height:38px;border-radius:50%;border:2px solid rgba(233,199,101,.85);background:rgba(0,0,0,.45);color:#fff;font-size:16px;display:none;cursor:pointer}
 body.play #pauseB{display:block}
@@ -117,9 +121,10 @@ body.play #pauseB{display:block}
 <div id="toast"></div>
 <div id="dead">You died</div>
 <div class="tb" id="bJump">⬆</div><div class="tb" id="bFire">🔫</div><div class="tb" id="bReload">↻</div><div class="tb" id="bSwap">🔄</div><div class="tb" id="bHeal">💊</div><div class="tb" id="bADS">🎯</div><div class="tb" id="bCrouch">🧎</div><div class="tb" id="bGren">💣</div>
+<div class="tb" id="bCar">🚗</div><div id="carHint"></div>
 <button id="pauseB" aria-label="Pause">⏸</button>
 <div class="scr" id="pause" style="z-index:7"><h1 style="font-size:clamp(26px,7vh,46px)">Paused</h1><div class="sub" id="pauseS"></div><button class="btn" id="resume">Resume</button><button class="btn alt" id="quit">Quit to menu</button></div>
-<div class="scr" id="tut" style="z-index:7"><h1 style="font-size:clamp(26px,7vh,46px)">How to play</h1><div class="help">🎯 Win by eliminating the others: Deathmatch = first to 10 kills, Battle Royale = last one standing.<br>🕹 Phone: left stick moves, drag the right side to look. 🔫 fire · ⬆ jump · ↻ reload · 🎯 aim · 🧎 crouch · 💣 grenade · 💊 heal.<br>⌨ Keyboard: W A S D · mouse · Space · R · C · G · H · M map · Esc pause.<br>🗺 Red dots on the minimap are enemies; tap the minimap for the full map.<br>📦 Battle Royale: land, grab glowing crates (weapons, medkits, armor) and stay inside the safe zone.</div><button class="btn" id="tutok">Got it!</button></div>
+<div class="scr" id="tut" style="z-index:7"><h1 style="font-size:clamp(26px,7vh,46px)">How to play</h1><div class="help">🎯 Win by eliminating the others: Deathmatch = first to 10 kills, Battle Royale = last one standing.<br>🕹 Phone: left stick moves, drag the right side to look. 🔫 fire · ⬆ jump · ↻ reload · 🎯 aim · 🧎 crouch · 💣 grenade · 💊 heal.<br>⌨ Keyboard: W A S D · mouse · Space · R · C · G · H · M map · Esc pause.<br>🗺 Red dots on the minimap are enemies; tap the minimap for the full map.<br>🚗 Walk up to a car and press F (or tap 🚗) to drive. W/S gas and brake, A/D steer. Run over enemies!<br>📦 Battle Royale: land, grab glowing crates (weapons, medkits, armor) and stay inside the safe zone.</div><button class="btn" id="tutok">Got it!</button></div>
 <div class="scr" id="end"><h1 id="endt" style="font-size:clamp(30px,9vh,64px)"></h1><div class="sub" id="endb"></div><button class="btn" id="again">Play again</button></div>
 <div class="scr on" id="load"><h1 style="font-size:clamp(30px,9vh,60px)">Char Dokhol</h1><div class="bar"><i></i></div><div class="sub" style="margin-top:12px">Loading…</div></div>
 <div class="scr" id="title">
@@ -298,6 +303,7 @@ function pine(x,z){const g=new THREE.Group();g.position.set(x,groundY(x,z),z);wo
  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,2,6),WC('#5a3e24'));tr.position.y=1;g.add(tr);
  for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.9-i*.45,2.4,7),WC('#2f6b3a'));c.position.y=2.4+i*1.3;c.castShadow=true;g.add(c)}
  colliders.push({x,z,r:.5})}
+const CARS=[];
 function car(x,z,ry,color,police){
  const g=new THREE.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=ry;world.add(g);
  const body=M(police?'#14171c':color),glass=M('#1b2a38',{roughness:.2,metalness:.4}),blk=WC('#0d0d0d');
@@ -307,7 +313,8 @@ function car(x,z,ry,color,police){
  if(police){box(1.93,.5,1.6,WC('#f4f4f4'),0,.68,.3,g);
   for(const s of[-1,1]){const t=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.38),new THREE.MeshBasicMaterial({map:POLTEX,transparent:true}));t.position.set(s*.97,.72,.3);t.rotation.y=s>0?Math.PI/2:-Math.PI/2;g.add(t)}
   box(.5,.16,.3,M('#ff2020',{emissive:'#ff2020',emissiveIntensity:1.2}),-.25,1.74,-.2,g);box(.5,.16,.3,M('#2060ff',{emissive:'#2060ff',emissiveIntensity:1.2}),.25,1.74,-.2,g)}
- for(const i of[-1.4,0,1.4])colliders.push({x:x+Math.sin(ry)*i,z:z+Math.cos(ry)*i,r:1.15})}
+ const cols=[];for(const i of[-1.4,0,1.4]){const o={x:x+Math.sin(ry)*i,z:z+Math.cos(ry)*i,r:1.15};colliders.push(o);cols.push(o)}
+ CARS.push({g,x,z,ry,v:0,cols,police:!!police,y:g.position.y})}
 function roadStrip(ax,az,bx,bz,wd,off,dy,color){
  const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/2),dx=(bx-ax)/L,dz=(bz-az)/L,px=-dz,pz=dx,pos=[],idx=[];
  for(let i=0;i<=n;i++){const t=i/n,cx=ax+(bx-ax)*t+px*off,cz=az+(bz-az)*t+pz*off;
@@ -447,6 +454,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 resize();addEventListener('resize',resize);
 const fwd=new THREE.Vector3(),camPos=new THREE.Vector3(0,4,18),camTgt=new THREE.Vector3(),want=new THREE.Vector3();
 function update(dt){
+ if(paused)return;
  T+=dt;
  P.adsT+=((P.ads&&S.alive&&!S.over&&S.w!=='fist'?1:0)-P.adsT)*Math.min(1,dt*10);P.cr+=((P.crTarget?1:0)-P.cr)*Math.min(1,dt*10);
  {const k=S.w==='sniper'?.72:S.w==='rifle'?.35:.22,f=baseFov*(1-P.adsT*k);if(Math.abs(camera.fov-f)>.05){camera.fov=f;camera.updateProjectionMatrix()}sensK=f/baseFov}
@@ -454,15 +462,16 @@ function update(dt){
  if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;if(keys.KeyW||keys.ArrowUp)iz-=1;if(keys.KeyS||keys.ArrowDown)iz+=1;
  const run=P.run||keys.ShiftLeft||keys.ShiftRight;
  let l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l;l=1}
- if(playing&&S.alive&&!S.over&&l>0){
+ if(DR)carStep(dt,ix,iz);
+ if(!DR&&playing&&S.alive&&!S.over&&l>0){
   const s=Math.sin(yaw),c=Math.cos(yaw),wx=ix*c+iz*s,wz=-ix*s+iz*c,sp=(run&&!P.crTarget?7.6:4.6)*(1-P.cr*.45)*(1-P.adsT*.3)*(P.drop?2.2:1)*l;
   const k=Math.min(1,dt*12);P.vx+=(wx/l*sp-P.vx)*k;P.vz+=(wz/l*sp-P.vz)*k;
   const tf=Math.atan2(wx,wz);let d=tf-P.face;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;if(aimT<=0)P.face+=d*Math.min(1,dt*14);
  }else{const k=Math.max(0,1-dt*12);P.vx*=k;P.vz*=k}
- if(playing&&S.alive&&!S.over&&(jumpQ||keys.Space)&&P.ground){P.vy=7.4;P.ground=false}jumpQ=false;
+ if(!DR&&playing&&S.alive&&!S.over&&(jumpQ||keys.Space)&&P.ground){P.vy=7.4;P.ground=false}jumpQ=false;
  P.vy-=22*dt;if(P.drop)P.vy=-9;const yPrev=P.y;P.y+=P.vy*dt;{const fl=floorAt(P.x,P.z,Math.max(P.y,yPrev));if(P.y<=fl){P.y=fl;P.vy=0;P.ground=true;if(P.drop){P.drop=false;toast('Landed!')}}else if(P.ground&&P.y-fl<.5){P.y=fl;P.vy=0}else if(P.y-fl>.05)P.ground=false}
  P.x+=P.vx*dt;P.z+=P.vz*dt;
- if(P.y-groundY(P.x,P.z)<1.2)for(const c of colliders){const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz),m=c.r+.45;if(d<m&&d>0){P.x=c.x+dx/d*m;P.z=c.z+dz/d*m}}
+ if(!DR&&P.y-groundY(P.x,P.z)<1.2)for(const c of colliders){const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz),m=c.r+.45;if(d<m&&d>0){P.x=c.x+dx/d*m;P.z=c.z+dz/d*m}}
  const dc=Math.hypot(P.x,P.z),lim=ISLAND-1.5;if(dc>lim){P.x*=lim/dc;P.z*=lim/dc}
  const spd=Math.hypot(P.vx,P.vz),u=player.userData,amt=Math.min(1,spd/3.5);
  P.ph+=spd*dt*1.7;const sw=Math.sin(P.ph)*amt*.9;
@@ -473,14 +482,14 @@ function update(dt){
  player.position.set(P.x,P.y,P.z);player.rotation.y=P.face;player.scale.y=1-P.cr*.28;
  ring.material.opacity=.35+Math.sin(T*3)*.15;ring.visible=T<25;
  {const ang=(pitch-.28)*.9,ca=Math.cos(ang),sa=Math.sin(ang),cs=Math.sin(yaw),cc=Math.cos(yaw);
- fwd.set(-cs*ca,-sa,-cc*ca);camTgt.set(P.x+cc*.8*(1-P.adsT*.6),P.y+1.65-P.cr*.55,P.z-cs*.8*(1-P.adsT*.6));
- want.copy(camTgt).addScaledVector(fwd,-(5.2-P.adsT*(S.w==='sniper'?5.0:2.6)));want.y=Math.max(groundY(want.x,want.z)+.5,want.y);
+ fwd.set(-cs*ca,-sa,-cc*ca);camTgt.set(P.x+cc*.8*(1-P.adsT*.6),P.y+(DR?2.3:1.65)-P.cr*.55,P.z-cs*.8*(1-P.adsT*.6));
+ want.copy(camTgt).addScaledVector(fwd,-(DR?8.6:5.2-P.adsT*(S.w==='sniper'?5.0:2.6)));want.y=Math.max(groundY(want.x,want.z)+.5,want.y);
  camPos.lerp(want,Math.min(1,dt*18));camera.position.copy(camPos);camera.lookAt(camPos.x+fwd.x,camPos.y+fwd.y,camPos.z+fwd.z)}
  sun.position.set(P.x,0,P.z).addScaledVector(SUNDIR,70);sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
  sky.position.copy(camera.position);
  const a=wp.array;for(let i=0;i<wp.count;i++){const x=wbase[i*3],y=wbase[i*3+1];a[i*3+2]=Math.sin(x*.12+T*1.2)*.12+Math.cos(y*.1+T*.9)*.1}
  wp.needsUpdate=true;water.geometry.computeVertexNormals();
- gameUpdate(dt);
+ gameUpdate(dt);carUI();
 }
 
 /* ---------- combat ---------- */
@@ -501,6 +510,38 @@ function snd(t,v=1){if(!AC||v<.03)return;
 const NAMES=['Rahim','Karim','Sumon','Joba','Mitu','Salma','Roni','Hasan','Nasir','Runa','Tanvir','Shiuli','Kamal','Parvin','Zahid'],COLS=['#2e86c1','#8e44ad','#1e8449','#d68910','#566573','#c0392b','#16a085','#2c3e50','#a04000','#117a65','#7d3c98','#b7950b','#34495e','#cb4335','#1f618d'];
 const WIN_KILLS=10,MATCH_T=180,MAG=30;
 const S={hp:100,alive:true,ammo:MAG,reserve:120,reload:0,fireT:0,kills:0,deaths:0,respT:0,firing:false,over:false,time:MATCH_T,freeze:false};
+let DR=null,NEARCAR=null,engT=0;
+function enterCar(c){if(DR||!c)return;DR=c;for(const o of c.cols){const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1)}c.v=0;player.visible=false;S.firing=false;P.ads=false;P.crTarget=false;$('bCrouch').classList.remove('on');toast('Driving · W/S gas & brake · A/D steer · F to get out')}
+function exitCar(){if(!DR)return;const c=DR;DR=null;player.visible=true;c.v=0;
+ const offs=[-1.4,0,1.4];c.cols.forEach((o,i)=>{o.x=c.x+Math.sin(c.ry)*offs[i];o.z=c.z+Math.cos(c.ry)*offs[i];colliders.push(o)});
+ const rx=Math.cos(c.ry),rz=-Math.sin(c.ry);let px=c.x+rx*2.7,pz=c.z+rz*2.7;
+ for(const[sx,sz]of[[rx*2.7,rz*2.7],[-rx*2.7,-rz*2.7],[-Math.sin(c.ry)*3.4,-Math.cos(c.ry)*3.4],[Math.sin(c.ry)*3.4,Math.cos(c.ry)*3.4]]){const x=c.x+sx,z=c.z+sz;if(!colliders.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.7)){px=x;pz=z;break}}
+ P.x=px;P.z=pz;P.y=floorAt(px,pz,P.y+1);P.vy=0;P.vx=P.vz=0;P.ground=true;c.y=c.g.position.y}
+function toggleCar(){if(!playing||paused||S.over)return;if(DR){exitCar();return}if(NEARCAR&&S.alive&&!ONLINE&&!P.drop)enterCar(NEARCAR)}
+function carStep(dt,ix,iz){
+ const c=DR;if(!S.alive||S.over){exitCar();return}
+ const th=-iz;let v=c.v;
+ if(th>.1)v+=(v<0?20:11)*th*dt;else if(th<-.1)v-=(v>0?22:7)*(-th)*dt;else v*=Math.max(0,1-dt*1.3);
+ v=clamp(v,-7,19);if(Math.abs(v)<.15&&Math.abs(th)<.1)v=0;
+ c.ry-=ix*1.75*clamp(Math.abs(v)/5,0,1)*Math.sign(v)*dt;
+ let nx=c.x+Math.sin(c.ry)*v*dt,nz=c.z+Math.cos(c.ry)*v*dt;
+ for(const o of colliders){const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),m=o.r+1.25;if(d<m&&d>0){nx=o.x+dx/d*m;nz=o.z+dz/d*m;if(Math.abs(v)>9)snd('hit');v*=.35}}
+ const dc=Math.hypot(nx,nz),lim=ISLAND-3;if(dc>lim){nx*=lim/dc;nz*=lim/dc;v*=.5}
+ c.x=nx;c.z=nz;c.v=v;
+ for(const e of activeBots){if(e.runT>0)e.runT-=dt}
+ if(Math.abs(v)>5){const fx=c.x+Math.sin(c.ry)*Math.sign(v)*1.3,fz=c.z+Math.cos(c.ry)*Math.sign(v)*1.3;
+  for(const e of activeBots){if(!e.alive||e.runT>0)continue;if(Math.hypot(e.x-fx,e.z-fz)<1.9){e.runT=.8;damage(e,Math.min(90,Math.round(Math.abs(v)*4.5)),me);c.v*=.88;snd('hit')}}}
+ P.x=c.x;P.z=c.z;P.vx=P.vz=0;
+ c.g.position.set(c.x,P.y,c.z);c.g.rotation.y=c.ry;
+ let d=(c.ry+Math.PI)-yaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;yaw+=d*Math.min(1,dt*3.5);
+ P.face=c.ry;engT-=dt;if(engT<=0){engT=.22;tone(60+Math.abs(c.v)*5,55+Math.abs(c.v)*5,.3,.05,'sawtooth')}
+}
+function carUI(){
+ let near=null,bd=3.8;if(!DR&&playing&&S.alive&&!S.over&&!ONLINE&&!P.drop&&!paused)for(const c of CARS){const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;near=c}}
+ NEARCAR=near;const show=!!(DR||near);$('bCar').classList.toggle('show',show);$('bCar').textContent=DR?'🚪':'🚗';
+ const h=$('carHint');h.classList.toggle('show',show);if(show)h.textContent=DR?'🚗 '+Math.round(Math.abs(DR.v)*3.6)+' km/h · F / 🚪 to get out':'Press F or tap 🚗 to drive'}
+$('bCar').addEventListener('touchstart',e=>{e.preventDefault();toggleCar()},{passive:false});$('bCar').addEventListener('click',toggleCar);
+addEventListener('keydown',e=>{if(e.code==='KeyF')toggleCar()});
 let aimT=0;
 const me={isMe:true,name:'You',get kills(){return S.kills},set kills(v){S.kills=v},get x(){return P.x},get z(){return P.z},get y(){return P.y-P.cr*.6},get alive(){return S.alive}};
 const bots=[];let activeBots=[];
@@ -533,12 +574,12 @@ function feed(txt){const f=$('feed'),d=document.createElement('div');d.textConte
 function damage(t,amt,by){
  if(S.over||!t.alive)return;
  if(t.isMe&&P.drop)return;
- if(t.isMe){amt=absorb(amt,by);S.healT=0;showArrow(by);S.hp=Math.max(0,S.hp-amt);$('vig').style.opacity=Math.min(1,.5+amt/20);setTimeout(()=>{$('vig').style.opacity=S.hp<30?.5:0},250);snd('hurt');
+ if(t.isMe){if(DR)amt*=.6;amt=absorb(amt,by);S.healT=0;showArrow(by);S.hp=Math.max(0,S.hp-amt);$('vig').style.opacity=Math.min(1,.5+amt/20);setTimeout(()=>{$('vig').style.opacity=S.hp<30?.5:0},250);snd('hurt');
   if(S.hp<=0){S.alive=false;S.deaths++;S.respT=3;S.firing=false;$('dead').style.display='block';feed((by.name||'Bot')+' → You');by.kills++;if(ONLINE)netSend('dead',{by:by.id,bn:by.name,to:myName})}}
  else{if(t.arm)amt*=.7;t.hp-=amt;t.hurtT=2;if(t.hp<=0){t.alive=false;t.dead=0;t.deaths=(t.deaths||0)+1;by.kills++;feed(by.name+' → '+t.name);if(by.isMe){snd('kill');earn(BR?15:10);gainXP(BR?25:20)}}}
  if(!BR&&by.kills>=WIN_KILLS)endMatch();
 }
-function fire(){if(P.drop)return;
+function fire(){if(P.drop||DR)return;
  if(!playing||!S.alive||S.over||S.reload>0||S.fireT>0)return;
  const w=W[S.w];
  if(S.ammo<=0){reload();return}
@@ -873,12 +914,12 @@ $('bHeal').addEventListener('touchstart',e=>{e.preventDefault();startHeal()},{pa
 /* ---------- phase B: crouch, scope, grenade, fist ---------- */
 P.cr=0;P.crTarget=false;P.ads=false;P.adsT=0;S.gren=2;S.grT=0;
 const scopeEl=$('scope'),crossEl=$('cross');
-function toggleCrouch(){if(!playing||!S.alive)return;P.crTarget=!P.crTarget;$('bCrouch').classList.toggle('on',P.crTarget)}
-function setADS(v){P.ads=v;$('bADS').classList.toggle('on',v)}
+function toggleCrouch(){if(DR||!playing||!S.alive)return;P.crTarget=!P.crTarget;$('bCrouch').classList.toggle('on',P.crTarget)}
+function setADS(v){if(DR)v=false;P.ads=v;$('bADS').classList.toggle('on',v)}
 const gl=[],gGeo=new THREE.SphereGeometry(.17,8,6),gMat=new THREE.MeshStandardMaterial({color:0x2f5a2f});
 const boomM=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xffa030,transparent:true,opacity:.8,fog:false,depthWrite:false}));boomM.visible=false;scene.add(boomM);let boomT=0;
 function spawnGren(x,y,z,vx,vy,vz,mine){const m=new THREE.Mesh(gGeo,gMat);m.position.set(x,y,z);scene.add(m);gl.push({m,x,y,z,vx,vy,vz,t:2.2,mine})}
-function throwGren(){if(!playing||!S.alive||S.over||S.gren<=0||S.grT>0)return;S.gren--;S.grT=.8;au();
+function throwGren(){if(DR||!playing||!S.alive||S.over||S.gren<=0||S.grT>0)return;S.gren--;S.grT=.8;au();
  const x=P.x,y=P.y+1.7,z=P.z,vx=fwd.x*14+P.vx*.5,vy=fwd.y*14+3.5,vz=fwd.z*14+P.vz*.5;
  spawnGren(x,y,z,vx,vy,vz,true);if(ONLINE)netSend('gren',{x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),vx:+vx.toFixed(2),vy:+vy.toFixed(2),vz:+vz.toFixed(2)})}
 function explode(g){
@@ -988,7 +1029,7 @@ $('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'Warrior').sli
  catch(e){$('omsg').textContent='Could not join: '+(e&&e.message||e)}
  $('ojoin').disabled=false};
 $('load').classList.remove('on');$('title').classList.add('on');
-window.__game={makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
+window.__game={CARS,enterCar,exitCar,toggleCar,get DR(){return DR},makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
 }catch(e){$('load').classList.remove('on');$('err').classList.add('on');$('errm').textContent=String(e&&e.message||e);console.error(e)}
 </script>
 </body>
