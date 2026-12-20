@@ -67,7 +67,7 @@ await q.click('#go');await q.waitForTimeout(1200);
 ok(await q.evaluate(()=>__game.bots.filter(x=>x.on).length)===3,'level 1 Deathmatch has only 3 bots');
 await q.evaluate(()=>{const g=__game;g.SV.coins=6000;g.SV.xp=300000;});
 const q2=await mk('SHOP2');await q2.evaluate(()=>{__game.SV.coins=6000});
-await q2.click('#shopBtn');await q2.click('.it[data-k=wu][data-i=3]');await q2.click('.it[data-k=car][data-i=1]');
+await q2.click('#shopBtn');await q2.click('.it[data-k="wu"][data-i="3"]');await q2.click('.it[data-k="car"][data-i="1"]');
 const sh=await q2.evaluate(()=>({d:__game.W.rifle.dmg,n:__game.W.rifle.n,eq:__game.SV.eq.car,c:__game.SV.coins}));console.log('shop',JSON.stringify(sh));
 ok(sh.d===28&&sh.n==='Rifle II'&&sh.eq==='sport'&&sh.c===6000-200-800,'buy rifle upgrade and a car');
 await q2.screenshot({path:'out/95-shop2.png'});
