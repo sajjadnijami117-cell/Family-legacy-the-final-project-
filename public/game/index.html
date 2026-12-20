@@ -511,33 +511,62 @@ const NAMES=['Rahim','Karim','Sumon','Joba','Mitu','Salma','Roni','Hasan','Nasir
 const WIN_KILLS=10,MATCH_T=180,MAG=30;
 const S={hp:100,alive:true,ammo:MAG,reserve:120,reload:0,fireT:0,kills:0,deaths:0,respT:0,firing:false,over:false,time:MATCH_T,freeze:false};
 let DR=null,NEARCAR=null,engT=0;
-function enterCar(c){if(DR||!c)return;DR=c;for(const o of c.cols){const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1)}c.v=0;player.visible=false;S.firing=false;P.ads=false;P.crTarget=false;$('bCrouch').classList.remove('on');toast('Driving · W/S gas & brake · A/D steer · F to get out')}
-function exitCar(){if(!DR)return;const c=DR;DR=null;player.visible=true;c.v=0;
+function enterCar(c){if(DR||!c||!carFree(c))return;DR=c;c.driver=me;for(const o of c.cols){const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1)}c.v=0;player.visible=false;S.firing=false;P.ads=false;P.crTarget=false;$('bCrouch').classList.remove('on');toast('Driving · W/S gas & brake · A/D steer · F to get out')}
+function exitCar(){if(!DR)return;const c=DR;DR=null;c.driver=null;player.visible=true;c.v=0;
  const offs=[-1.4,0,1.4];c.cols.forEach((o,i)=>{o.x=c.x+Math.sin(c.ry)*offs[i];o.z=c.z+Math.cos(c.ry)*offs[i];colliders.push(o)});
  const rx=Math.cos(c.ry),rz=-Math.sin(c.ry);let px=c.x+rx*2.7,pz=c.z+rz*2.7;
  for(const[sx,sz]of[[rx*2.7,rz*2.7],[-rx*2.7,-rz*2.7],[-Math.sin(c.ry)*3.4,-Math.cos(c.ry)*3.4],[Math.sin(c.ry)*3.4,Math.cos(c.ry)*3.4]]){const x=c.x+sx,z=c.z+sz;if(!colliders.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.7)){px=x;pz=z;break}}
  P.x=px;P.z=pz;P.y=floorAt(px,pz,P.y+1);P.vy=0;P.vx=P.vz=0;P.ground=true;c.y=c.g.position.y}
 function toggleCar(){if(!playing||paused||S.over)return;if(DR){exitCar();return}if(NEARCAR&&S.alive&&!ONLINE&&!P.drop)enterCar(NEARCAR)}
-function carStep(dt,ix,iz){
- const c=DR;if(!S.alive||S.over){exitCar();return}
- const th=-iz;let v=c.v;
+function driveCar(c,dt,th,ix,owner){
+ let v=c.v;const maxV=owner===me?19:13;
  if(th>.1)v+=(v<0?20:11)*th*dt;else if(th<-.1)v-=(v>0?22:7)*(-th)*dt;else v*=Math.max(0,1-dt*1.3);
- v=clamp(v,-7,19);if(Math.abs(v)<.15&&Math.abs(th)<.1)v=0;
+ v=clamp(v,-7,maxV);if(Math.abs(v)<.15&&Math.abs(th)<.1)v=0;
  c.ry-=ix*1.75*clamp(Math.abs(v)/5,0,1)*Math.sign(v)*dt;
  let nx=c.x+Math.sin(c.ry)*v*dt,nz=c.z+Math.cos(c.ry)*v*dt;
- for(const o of colliders){const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),m=o.r+1.25;if(d<m&&d>0){nx=o.x+dx/d*m;nz=o.z+dz/d*m;if(Math.abs(v)>9)snd('hit');v*=.35}}
+ for(const o of colliders){const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),m=o.r+1.25;if(d<m&&d>0){nx=o.x+dx/d*m;nz=o.z+dz/d*m;if(Math.abs(v)>9)snd('hit',owner===me?1:.4);v*=.35}}
  const dc=Math.hypot(nx,nz),lim=ISLAND-3;if(dc>lim){nx*=lim/dc;nz*=lim/dc;v*=.5}
  c.x=nx;c.z=nz;c.v=v;
- for(const e of activeBots){if(e.runT>0)e.runT-=dt}
  if(Math.abs(v)>5){const fx=c.x+Math.sin(c.ry)*Math.sign(v)*1.3,fz=c.z+Math.cos(c.ry)*Math.sign(v)*1.3;
-  for(const e of activeBots){if(!e.alive||e.runT>0)continue;if(Math.hypot(e.x-fx,e.z-fz)<1.9){e.runT=.8;damage(e,Math.min(90,Math.round(Math.abs(v)*4.5)),me);c.v*=.88;snd('hit')}}}
+  if(owner===me){for(const e of activeBots){if(!e.alive||e.runT>0||e.car)continue;if(Math.hypot(e.x-fx,e.z-fz)<1.9){e.runT=.8;damage(e,Math.min(90,Math.round(Math.abs(v)*4.5)),me);c.v*=.88;snd('hit')}}}
+  else if(S.alive&&!S.over&&!DR&&!P.drop&&(c.hitMe||0)<=0&&Math.hypot(P.x-fx,P.z-fz)<1.9){c.hitMe=.9;damage(me,Math.min(70,Math.round(Math.abs(v)*3.5)),owner);c.v*=.88}}
+ c.hitMe=(c.hitMe||0)-dt;
+ c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.ry;
+}
+function carStep(dt,ix,iz){
+ const c=DR;if(!S.alive||S.over){exitCar();return}
+ for(const e of activeBots){if(e.runT>0)e.runT-=dt}
+ c.y=P.y;driveCar(c,dt,-iz,ix,me);
  P.x=c.x;P.z=c.z;P.vx=P.vz=0;
- c.g.position.set(c.x,P.y,c.z);c.g.rotation.y=c.ry;
  let d=(c.ry+Math.PI)-yaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;yaw+=d*Math.min(1,dt*3.5);
  P.face=c.ry;engT-=dt;if(engT<=0){engT=.22;tone(60+Math.abs(c.v)*5,55+Math.abs(c.v)*5,.3,.05,'sawtooth')}
 }
+// ---- bots driving
+function carFree(c){return !c.driver&&c!==DR}
+function enterBotCar(b,c){b.car=c;c.driver=b;b.goCar=null;for(const o of c.cols){const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1)}c.v=0;c.y=floorAt(c.x,c.z,c.y+.5);b.dest=null;b.stuck=0;b.dt=0}
+function leaveBotCar(b){const c=b.car;if(!c)return;b.car=null;c.driver=null;c.v=0;
+ const offs=[-1.4,0,1.4];c.cols.forEach((o,i)=>{o.x=c.x+Math.sin(c.ry)*offs[i];o.z=c.z+Math.cos(c.ry)*offs[i];colliders.push(o)});
+ const rx=Math.cos(c.ry),rz=-Math.sin(c.ry);let px=c.x+rx*2.7,pz=c.z+rz*2.7;
+ for(const[sx,sz]of[[rx*2.7,rz*2.7],[-rx*2.7,-rz*2.7],[-Math.sin(c.ry)*3.4,-Math.cos(c.ry)*3.4],[Math.sin(c.ry)*3.4,Math.cos(c.ry)*3.4]]){const x=c.x+sx,z=c.z+sz;if(!colliders.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.7)){px=x;pz=z;break}}
+ b.x=px;b.z=pz;b.y=floorAt(px,pz,c.y+1);b.vx=b.vz=0;b.carCool=12;b.dest=null}
+function botDrive(b,dt){
+ const c=b.car,t=b.target;
+ b.dt-=dt;
+ if(b.dt<=0||!b.dest){b.dt=1;
+  if(t&&t.alive){b.dest=[t.x,t.z];b.chase=true}
+  else{b.chase=false;if(!b.dest||Math.hypot(b.dest[0]-c.x,b.dest[1]-c.z)<9){const r=(Math.random()*2-1)*80,o=Math.random()<.5?-2.6:2.6;b.dest=Math.random()<.5?[r,o]:[o,r]}}
+  if(BR&&Math.hypot(c.x,c.z)>zoneR-6)b.dest=[0,0]}
+ const dx=b.dest[0]-c.x,dz=b.dest[1]-c.z,dist=Math.hypot(dx,dz);
+ let df=Math.atan2(dx,dz)-c.ry;while(df>Math.PI)df-=6.283;while(df<-Math.PI)df+=6.283;
+ let th=Math.abs(df)<1.3?1:.45;if(b.chase&&dist<8)th=.3;
+ c.y=floorAt(c.x,c.z,c.y+.5);
+ driveCar(c,dt,th,-clamp(df*2.2,-1,1),b);
+ b.x=c.x;b.z=c.z;b.y=c.y;b.vx=b.vz=0;b.face=c.ry;
+ b.stuck=Math.abs(c.v)<1.2?(b.stuck||0)+dt:0;
+ if(b.stuck>2.5||(b.chase&&dist<7&&Math.abs(c.v)<5&&(b.stuck||0)>0.6)){leaveBotCar(b)}
+}
 function carUI(){
- let near=null,bd=3.8;if(!DR&&playing&&S.alive&&!S.over&&!ONLINE&&!P.drop&&!paused)for(const c of CARS){const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;near=c}}
+ let near=null,bd=3.8;if(!DR&&playing&&S.alive&&!S.over&&!ONLINE&&!P.drop&&!paused)for(const c of CARS){if(c.driver)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;near=c}}
  NEARCAR=near;const show=!!(DR||near);$('bCar').classList.toggle('show',show);$('bCar').textContent=DR?'🚪':'🚗';
  const h=$('carHint');h.classList.toggle('show',show);if(show)h.textContent=DR?'🚗 '+Math.round(Math.abs(DR.v)*3.6)+' km/h · F / 🚪 to get out':'Press F or tap 🚗 to drive'}
 $('bCar').addEventListener('touchstart',e=>{e.preventDefault();toggleCar()},{passive:false});$('bCar').addEventListener('click',toggleCar);
@@ -576,7 +605,7 @@ function damage(t,amt,by){
  if(t.isMe&&P.drop)return;
  if(t.isMe){if(DR)amt*=.6;amt=absorb(amt,by);S.healT=0;showArrow(by);S.hp=Math.max(0,S.hp-amt);$('vig').style.opacity=Math.min(1,.5+amt/20);setTimeout(()=>{$('vig').style.opacity=S.hp<30?.5:0},250);snd('hurt');
   if(S.hp<=0){S.alive=false;S.deaths++;S.respT=3;S.firing=false;$('dead').style.display='block';feed((by.name||'Bot')+' → You');by.kills++;if(ONLINE)netSend('dead',{by:by.id,bn:by.name,to:myName})}}
- else{if(t.arm)amt*=.7;t.hp-=amt;t.hurtT=2;if(t.hp<=0){t.alive=false;t.dead=0;t.deaths=(t.deaths||0)+1;by.kills++;feed(by.name+' → '+t.name);if(by.isMe){snd('kill');earn(BR?15:10);gainXP(BR?25:20)}}}
+ else{if(t.arm)amt*=.7;t.hp-=amt;t.hurtT=2;if(t.hp<=0){if(t.car)leaveBotCar(t);t.alive=false;t.dead=0;t.deaths=(t.deaths||0)+1;by.kills++;feed(by.name+' → '+t.name);if(by.isMe){snd('kill');earn(BR?15:10);gainXP(BR?25:20)}}}
  if(!BR&&by.kills>=WIN_KILLS)endMatch();
 }
 function fire(){if(P.drop||DR)return;
@@ -618,7 +647,7 @@ function botShoot(b,t,d){
  tracer(from,to);snd('shot',1/(1+d*.09));
  if(ok){let dm=w.dm;if(b.wp==='shotgun')dm=d<14?26:7;damage(t,t.isMe?dm*.8:dm,b)}
 }
-function reviveBot(b){const q=farSpawn();b.x=q[0];b.z=q[1];b.hp=100;b.alive=true;b.g.rotation.x=0;b.y=groundY(b.x,b.z);b.g.position.y=b.y;b.target=null;
+function reviveBot(b){if(b.car)leaveBotCar(b);b.goCar=null;b.carCool=0;const q=farSpawn();b.x=q[0];b.z=q[1];b.hp=100;b.alive=true;b.g.rotation.x=0;b.y=groundY(b.x,b.z);b.g.position.y=b.y;b.target=null;
  b.wp='pistol';b.med=0;b.gren=BR?0:1;b.arm=false;b.heal=0;b.grT=0;b.hurtT=0;b.lt=null;b.cp=null;b.side=Math.random()<.5?1:-1;b.g.userData.setGun&&b.g.userData.setGun('pistol')}
 function botLootNeed(b,L){if(!L.on)return false;const t=L.t;
  if(t==='med')return b.med<2;if(t==='gren')return b.gren<3;if(t==='armor')return !b.arm;if(t==='helmet'||t==='ammo')return false;
@@ -641,6 +670,8 @@ function botThink(b,dt){
   if(!best&&BR&&b.heal<=0){let lb=null,ld=48;for(const L of loot){if(!botLootNeed(b,L))continue;const d=Math.hypot(L.x-b.x,L.z-b.z);if(d<ld){ld=d;lb=L}}b.lt=lb}
  }
  if(b.heal>0){b.heal-=dt;if(b.heal<=0){b.hp=Math.min(100,b.hp+45);b.med--}}
+ b.carCool=(b.carCool||0)-dt;
+ if(b.car){botDrive(b,dt);return}
  let mvx=0,mvz=0,sp=0;const t=b.target;
  if(t&&t.alive){const dx=t.x-b.x,dz=t.z-b.z,d=Math.hypot(dx,dz)||1;b.face=Math.atan2(dx,dz);
   const nx=dx/d,nz=dz/d,st=Math.sin(T*1.3+b.ph),near=wp.rg<30?10:20,far=wp.rg<30?5:9;
@@ -655,7 +686,10 @@ function botThink(b,dt){
   if(b.gren>0&&b.grT<=0&&d>11&&d<30&&Math.random()<dt*.8*df.cour)botGren(b,t,d);
  }else{
   if(b.med>0&&b.hp<55&&b.heal<=0)b.heal=1.6;
+  if(!b.goCar&&b.carCool<=0&&b.heal<=0&&Math.random()<dt*.3){let nc=null,nd=30;for(const c of CARS){if(!carFree(c))continue;const d=Math.hypot(c.x-b.x,c.z-b.z);if(d<nd){nd=d;nc=c}}b.goCar=nc}
+  if(b.goCar&&!carFree(b.goCar))b.goCar=null;
   if(b.heal>0){sp=0}
+  else if(b.goCar){const c=b.goCar,d=Math.hypot(c.x-b.x,c.z-b.z);if(d<2.8)enterBotCar(b,c);else{mvx=(c.x-b.x)/d;mvz=(c.z-b.z)/d;sp=4.2;b.face=Math.atan2(mvx,mvz)}}
   else if(BR&&b.lt&&b.lt.on){const L=b.lt,d=Math.hypot(L.x-b.x,L.z-b.z);if(d<1.6)botTake(b,L);else{mvx=(L.x-b.x)/d;mvz=(L.z-b.z)/d;sp=3.8;b.face=Math.atan2(mvx,mvz)}}
   else{b.wt-=dt;const d=Math.hypot(b.wx-b.x,b.wz-b.z);if(b.wt<=0||d<2){b.wt=4+Math.random()*4;const a=Math.random()*6.283,r=Math.random()*(BR?Math.max(3,zoneR*.8):ISLAND-10);b.wx=Math.cos(a)*r;b.wz=Math.sin(a)*r}
    mvx=(b.wx-b.x)/(d||1);mvz=(b.wz-b.z)/(d||1);sp=3.2;b.face=Math.atan2(mvx,mvz)}}
@@ -668,7 +702,7 @@ function botThink(b,dt){
  b.y=floorAt(b.x,b.z,b.y);
 }
 function animBot(b,dt){
- const g=b.g,u=g.userData,spd=Math.hypot(b.vx,b.vz),amt=Math.min(1,spd/3.2);b.walk+=spd*dt*1.7;g.visible=Math.hypot(b.x-P.x,b.z-P.z)<CULL;
+ const g=b.g,u=g.userData,spd=Math.hypot(b.vx,b.vz),amt=Math.min(1,spd/3.2);b.walk+=spd*dt*1.7;g.visible=!b.car&&Math.hypot(b.x-P.x,b.z-P.z)<CULL;
  g.position.x=b.x;g.position.z=b.z;
  if(b.alive){g.position.y=b.y;g.rotation.y=b.face;const sw=Math.sin(b.walk)*amt*.9;u.legL.rotation.x=sw;u.legR.rotation.x=-sw;u.body.position.y=1+Math.abs(Math.cos(b.walk))*.06*amt}
 }
@@ -1029,7 +1063,7 @@ $('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'Warrior').sli
  catch(e){$('omsg').textContent='Could not join: '+(e&&e.message||e)}
  $('ojoin').disabled=false};
 $('load').classList.remove('on');$('title').classList.add('on');
-window.__game={CARS,enterCar,exitCar,toggleCar,get DR(){return DR},makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
+window.__game={enterBotCar,leaveBotCar,CARS,enterCar,exitCar,toggleCar,get DR(){return DR},makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
 }catch(e){$('load').classList.remove('on');$('err').classList.add('on');$('errm').textContent=String(e&&e.message||e);console.error(e)}
 </script>
 </body>
