@@ -246,5 +246,13 @@ ok(await q.evaluate(()=>__game.S.hp<100),'a bot car runs over the player');
 await q.evaluate(()=>{const g=__game;g.S.hp=100;g.damage(g.bots[0],900,g.me)});await q.waitForTimeout(500);
 ok(await q.evaluate(()=>!__game.bots[0].car&&!window.__C.driver),'driver killed: car is released');
 }
+{
+const q=await mk('BOTWALK');await q.click('#go');await q.waitForTimeout(1500);
+await q.evaluate(()=>{const g=__game,c=g.CARS.find(c=>!c.police&&Math.abs(c.ry-1.57)<.01&&Math.abs(c.z)<4);window.__C2=c;
+ const e=g.bots[0];e.alive=true;e.hp=100;e.x=c.x+6;e.z=c.z+6;e.carCool=0;e.target=null;e.y=g.groundY(e.x,e.z);for(const o of g.bots.slice(1)){o.x=90;o.z=-90;o.carCool=99}
+ g.P.x=-60;g.P.z=60;g.P.y=g.groundY(-60,60);g.S.freeze=false});
+try{await q.waitForFunction(()=>__game.bots[0].car===window.__C2,null,{timeout:60000})}catch(e){}
+ok(await q.evaluate(()=>__game.bots[0].car===window.__C2),'a bot walks to a free car and gets in on its own');
+}
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
