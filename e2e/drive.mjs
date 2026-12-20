@@ -25,7 +25,7 @@ ok(Math.hypot(m1.x-info.x,m1.z-info.z)>4&&Math.abs(m1.px-m1.x)<.01,'car drives a
 // run over a bot
 await q.evaluate(()=>{const g=__game,c=g.DR,e=g.bots[0];e.alive=true;e.hp=100;e.x=c.x+Math.sin(c.ry)*4.5;e.z=c.z+Math.cos(c.ry)*4.5;e.y=g.groundY(e.x,e.z);c.v=16;});
 await q.keyboard.down('w');
-for(let k=0;k<12;k++){await q.waitForTimeout(500);console.log('ro',JSON.stringify(await q.evaluate(()=>{const g=__game,c=g.DR,e=g.bots[0];return{hp:e.hp,alive:e.alive,on:e.on,bx:e.x,bz:e.z,cx:c&&c.x,cz:c&&c.z,v:c&&c.v,ry:c&&c.ry,act:g.activeBots.includes(e),fr:g.S.freeze}})));if(await q.evaluate(()=>__game.bots[0].hp<100))break}
+for(let k=0;k<12;k++){await q.waitForTimeout(500);console.log('ro',JSON.stringify(await q.evaluate(()=>{const g=__game,c=g.DR,e=g.bots[0];return{hp:e.hp,alive:e.alive,on:e.on,bx:e.x,bz:e.z,cx:c&&c.x,cz:c&&c.z,v:c&&c.v,ry:c&&c.ry,fr:g.S.freeze}})));if(await q.evaluate(()=>__game.bots[0].hp<100))break}
 await q.keyboard.up('w');
 ok(await q.evaluate(()=>__game.bots[0].hp<100),'car runs over an enemy');
 await q.keyboard.press('f');await q.waitForTimeout(500);
