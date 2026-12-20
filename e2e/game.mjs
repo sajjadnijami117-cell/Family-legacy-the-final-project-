@@ -220,7 +220,7 @@ const m1=await q.evaluate(()=>({x:__game.DR.x,z:__game.DR.z,v:__game.DR.v,px:__g
 await q.keyboard.up('w');
 ok(Math.hypot(m1.x-info.x,m1.z-info.z)>4&&Math.abs(m1.px-m1.x)<.01,'car drives and the player follows');
 // run over a bot
-await q.evaluate(()=>{const g=__game,c=g.DR,e=g.bots[0];e.alive=true;e.hp=100;e.x=c.x+Math.sin(c.ry)*4.5;e.z=c.z+Math.cos(c.ry)*4.5;e.y=g.groundY(e.x,e.z);c.v=16;});
+await q.evaluate(()=>{const g=__game,c=g.DR,e=g.bots[0];c.x=-14;c.z=0;c.ry=1.57;g.P.x=-14;g.P.z=0;e.alive=true;e.hp=100;e.x=c.x+Math.sin(c.ry)*4.5;e.z=c.z+Math.cos(c.ry)*4.5;e.y=g.groundY(e.x,e.z);c.v=16;});
 await q.keyboard.down('w');
 try{await q.waitForFunction(()=>__game.bots[0].hp<100,null,{timeout:15000})}catch(e){}
 await q.keyboard.up('w');
