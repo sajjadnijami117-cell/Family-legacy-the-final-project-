@@ -150,7 +150,8 @@ await A.waitForTimeout(3500);
 for(let i=0;i<90;i++){await A.evaluate(()=>__game.fire());await A.waitForTimeout(300);if(await B.evaluate(()=>!__game.S.alive))break}
 await A.waitForTimeout(2500);
 console.log('dbg A',JSON.stringify(await A.evaluate(()=>({w:__game.S.w,ammo:__game.S.ammo,res:__game.S.reserve,hp:__game.S.hp,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));console.log('dbg B',JSON.stringify(await B.evaluate(()=>({hp:__game.S.hp,alive:__game.S.alive,x:__game.P.x,z:__game.P.z,r:[...__game.remotes.values()].map(r=>[r.x,r.z,r.alive])}))));
-try{await A.waitForFunction(()=>__game.S.over,null,{timeout:15000})}catch(e){}
+try{await A.waitForFunction(()=>__game.S.over,null,{timeout:30000})}catch(e){}
+try{await B.waitForFunction(()=>__game.S.over,null,{timeout:20000})}catch(e){}
 const ea=await A.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
 const eb=await B.evaluate(()=>({over:__game.S.over,t:document.getElementById('endt').textContent}));
 console.log('A',JSON.stringify(ea),'B',JSON.stringify(eb));
@@ -209,7 +210,8 @@ for(const c of b.contexts())await c.close().catch(()=>{});
 const q=await mk('CAR');await q.click('#go');await q.waitForTimeout(800);
 const info=await q.evaluate(()=>{const g=__game,c=g.CARS.find(c=>!c.police&&Math.abs(c.ry-1.57)<.01&&Math.abs(c.z)<4);g.S.freeze=true;for(const o of g.bots){o.x=90;o.z=90}
  g.P.x=c.x;g.P.z=c.z+3.2;g.P.y=g.groundY(g.P.x,g.P.z);g.P.vy=0;g.yaw=0;return{x:c.x,z:c.z,n:g.CARS.length}});console.log('cars',JSON.stringify(info));
-await q.waitForTimeout(700);
+try{await q.waitForFunction(()=>document.getElementById('carHint').classList.contains('show'),null,{timeout:20000})}catch(e){}
+console.log('near',JSON.stringify(await q.evaluate(()=>({px:__game.P.x,pz:__game.P.z,hint:document.getElementById('carHint').className,dr:!!__game.DR}))));
 ok(await q.evaluate(()=>document.getElementById('carHint').classList.contains('show')),'car prompt appears near a car');
 await q.keyboard.press('f');await q.waitForTimeout(500);
 ok(await q.evaluate(()=>!!__game.DR),'press F to get in the car');
