@@ -48,7 +48,7 @@ const hh2=await p.evaluate(()=>{const g=__game;const h=g.groundY(-62,-50);const 
 console.log('terrain',JSON.stringify(hh2));
 ok(hh2.h>5,'hill height '+hh2.h.toFixed(1)); ok(hh2.t<60,'hill blocks bullets t='+hh2.t.toFixed(1)); ok(hh2.f1-hh2.f0>3.5&&hh2.f0<.5,'tower deck only reachable from above/ramp');
 await p.evaluate(()=>{const g=__game;g.S.freeze=true;g.P.x=-62;g.P.z=-40;g.P.y=20;g.yaw=0;g.pitch=.2});
-await p.waitForTimeout(2500);
+await p.waitForFunction(()=>{const g=__game;return g.P.y-g.groundY(g.P.x,g.P.z)<.2},null,{timeout:30000}).catch(()=>{});await p.waitForTimeout(300);
 const onh=await p.evaluate(()=>({y:__game.P.y,g:__game.groundY(__game.P.x,__game.P.z)}));ok(Math.abs(onh.y-onh.g)<.2&&onh.y>2,'player stands on hill y='+onh.y.toFixed(1));
 await p.screenshot({path:'out/20-hill.png'});
 await p.evaluate(()=>{const g=__game;g.P.x=-30;g.P.z=-72;g.P.y=14;g.yaw=1.2});
@@ -347,7 +347,7 @@ await q.waitForFunction(()=>__game.DR&&__game.DR.z>22,null,{timeout:20000}).catc
 const gl=await q.evaluate(()=>{const c=__game.DR;return{z:c.z,x:c.x,v:c.v}});console.log('glance',JSON.stringify(gl));
 ok(gl.z>22&&gl.v>12,'a glancing hit on an obstacle does not stop the car');
 await q.evaluate(()=>{const g=__game,i=g.colliders.indexOf(window.__W);if(i>=0)g.colliders.splice(i,1);const c=g.DR;c.x=0;c.z=10;c.ry=0;c.v=14;c.st=0;window.__R0=c.ry});
-await q.keyboard.down('d');await q.waitForTimeout(900);
+await q.keyboard.down('d');await q.waitForFunction(()=>__game.DR&&__game.DR.ry-window.__R0<-.8,null,{timeout:30000}).catch(()=>{});
 const tr=await q.evaluate(()=>{const c=__game.DR;return{dry:c.ry-window.__R0}});await q.keyboard.up('d');await q.keyboard.up('w');console.log('turn',JSON.stringify(tr));
 ok(tr.dry<-.8,'the car turns right when you press D');
 await q.screenshot({path:'out/101-handling.png'});
