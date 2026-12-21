@@ -328,8 +328,8 @@ function car(x,z,ry,color,police,spec){
   if(spec.kind==='sport')box(1.7,.08,.5,body,0,1.3,-2.15,g);
   if(spec.kind==='jeep')box(1.6,.2,.15,blk,0,.55,2.3,g);
   if(spec.kind==='truck')box(1.85,.9,1.6,M('#555a60'),0,1.35,-1.35,g)}
- const ks=spec?spec.sz:1,cols=[];for(const i of[-1.4,0,1.4]){const o={x:x+Math.sin(ry)*i*ks,z:z+Math.cos(ry)*i*ks,r:1.15*(spec?spec.sx:1)};colliders.push(o);cols.push(o)}
- const rec={g,x,z,ry,v:0,cols,police:!!police,y:g.position.y,spec:spec||null,rad:1.25*(spec?spec.sx:1),mine:false};CARS.push(rec);return rec}
+ const ks=spec?spec.sz:1,cols=[];for(const i of[-1.4,0,1.4]){const o={x:x+Math.sin(ry)*i*ks,z:z+Math.cos(ry)*i*ks,r:1.0*(spec?spec.sx:1)};colliders.push(o);cols.push(o)}
+ const rec={g,x,z,ry,v:0,cols,police:!!police,y:g.position.y,spec:spec||null,rad:.95*(spec?spec.sx:1),mine:false};CARS.push(rec);return rec}
 const BOATSPEC={row:{kind:'row',color:'#9a6a35',sx:1,sy:1,sz:1,maxV:9,acc:5,run:1,armor:.7},speed:{kind:'speed',color:'#e8e8ee',sx:1,sy:1,sz:1,maxV:22,acc:13,run:1.2,armor:.55},gun:{kind:'gun',color:'#3d4a3a',sx:1.1,sy:1,sz:1.1,maxV:15,acc:8,run:1.6,armor:.3}};
 function boatModel(x,z,ry,spec){
  const g=new THREE.Group();g.position.set(x,-.55,z);g.rotation.y=ry;world.add(g);
@@ -575,7 +575,7 @@ const NAMES=['Rahim','Karim','Sumon','Joba','Mitu','Salma','Roni','Hasan','Nasir
 const WIN_KILLS=10,MATCH_T=180,MAG=30;
 const S={hp:100,alive:true,ammo:MAG,reserve:120,reload:0,fireT:0,kills:0,deaths:0,respT:0,firing:false,over:false,time:MATCH_T,freeze:false};
 let DR=null,NEARCAR=null,engT=0;
-function enterCar(c){if(DR||!c||!carFree(c))return;DR=c;c.driver=me;for(const o of c.cols){const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1)}c.v=0;player.visible=false;S.firing=false;P.ads=false;P.crTarget=false;$('bCrouch').classList.remove('on');toast(c.heli?'Flying · W/S speed · A/D turn · Space up · C down · F to exit (land first)':(c.boat?'Sailing':'Driving')+' · W/S gas & brake · A/D steer · F to get out')}
+function enterCar(c){if(DR||!c||!carFree(c))return;DR=c;c.driver=me;for(const o of c.cols){const i=colliders.indexOf(o);if(i>=0)colliders.splice(i,1)}c.v=0;player.visible=false;S.firing=false;P.ads=false;P.crTarget=false;$('bCrouch').classList.remove('on');toast(c.heli?'Flying · W/S speed · A/D turn · Space up · C down · F to exit (land first)':(c.boat?'Sailing':'Driving')+' · W/S gas & brake · A/D steer · Space handbrake · F to get out')}
 function exitCar(force){if(!DR)return;if(DR.heli&&!force){if(DR.y-Math.max(groundY(DR.x,DR.z),-.5)>2.2){toast('Land first! Press C (crouch) to descend');return}if(groundY(DR.x,DR.z)<-.7){toast('Land on solid ground');return}}const c=DR;DR=null;c.driver=null;player.visible=true;c.v=0;
  const ks=c.spec?c.spec.sz:1,offs=[-1.4*ks,0,1.4*ks];c.cols.forEach((o,i)=>{o.x=c.x+Math.sin(c.ry)*offs[i];o.z=c.z+Math.cos(c.ry)*offs[i];colliders.push(o)});
  const rx=Math.cos(c.ry),rz=-Math.sin(c.ry);let px=c.x+rx*2.7,pz=c.z+rz*2.7;
@@ -586,17 +586,19 @@ function toggleCar(){if(!playing||paused||S.over)return;if(DR){exitCar();return}
 function driveCar(c,dt,th,ix,owner){
  const sp=c.spec||DEFSPEC;let v=c.v;const maxV=owner===me?sp.maxV:13;
  if(th>.1)v+=(v<0?20:sp.acc)*th*dt;else if(th<-.1)v-=(v>0?22:7)*(-th)*dt;else v*=Math.max(0,1-dt*(c.boat?.55:1.3));
+ if(c.hb&&!c.boat)v*=Math.max(0,1-dt*2.4);
  v=clamp(v,-7,maxV);if(Math.abs(v)<.15&&Math.abs(th)<.1)v=0;
- c.ry-=ix*(c.boat?1.3*clamp(Math.abs(v)/3,.3,1):1.75*clamp(Math.abs(v)/5,0,1))*Math.sign(v)*dt;
+ c.st=(c.st||0)+(ix-(c.st||0))*Math.min(1,dt*7);
+ c.ry-=c.st*(c.boat?1.3*clamp(Math.abs(v)/3,.3,1):(2.1-.8*clamp(Math.abs(v)/maxV,0,1))*clamp(Math.abs(v)/4,0,1)*(c.hb?1.35:1))*Math.sign(v)*dt;
  let nx=c.x+Math.sin(c.ry)*v*dt,nz=c.z+Math.cos(c.ry)*v*dt;
- for(const o of colliders){const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),m=o.r+(c.rad||1.25);if(d<m&&d>0){nx=o.x+dx/d*m;nz=o.z+dz/d*m;if(Math.abs(v)>9)snd('hit',owner===me?1:.4);v*=.35}}
+ for(const o of colliders){const dx=nx-o.x,dz=nz-o.z,d=Math.hypot(dx,dz),m=o.r+(c.rad||1.25);if(d<m&&d>0){const hit=-(dx/d*Math.sin(c.ry)+dz/d*Math.cos(c.ry))*Math.sign(v);nx=o.x+dx/d*m;nz=o.z+dz/d*m;if(Math.abs(v)*hit>5&&(c.hitT||0)<=0){snd('hit',owner===me?1:.4);c.hitT=.35}v*=1-.55*clamp(hit,0,1)}}
  const dc=Math.hypot(nx,nz),lim=ISLAND-3;if(!c.boat&&dc>lim){nx*=lim/dc;nz*=lim/dc;v*=.5}
  if(c.boat&&(groundY(nx,nz)>-.8||dc>185)){if(Math.abs(v)>6)snd('hit',owner===me?1:.4);nx=c.x;nz=c.z;v*=.3}
  c.x=nx;c.z=nz;c.v=v;
  if(Math.abs(v)>5){const fx=c.x+Math.sin(c.ry)*Math.sign(v)*1.3,fz=c.z+Math.cos(c.ry)*Math.sign(v)*1.3;
   if(owner===me){for(const e of activeBots){if(!e.alive||e.runT>0||e.car)continue;if(Math.hypot(e.x-fx,e.z-fz)<1.9){e.runT=.8;damage(e,Math.min(150,Math.round(Math.abs(v)*4.5*sp.run)),me);c.v*=.88;snd('hit')}}}
   else if(S.alive&&!S.over&&!DR&&!P.drop&&(c.hitMe||0)<=0&&Math.hypot(P.x-fx,P.z-fz)<1.9){c.hitMe=.9;damage(me,Math.min(70,Math.round(Math.abs(v)*3.5*sp.run)),owner);c.v*=.88}}
- c.hitMe=(c.hitMe||0)-dt;
+ c.hitMe=(c.hitMe||0)-dt;c.hitT=(c.hitT||0)-dt;
  if(c.boat){c.y=-.55+Math.sin(performance.now()/450+c.x*.3)*.07;c.g.rotation.z=Math.sin(performance.now()/620+c.z*.2)*.035}
  c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.ry;
 }
@@ -604,9 +606,11 @@ function carStep(dt,ix,iz){
  const c=DR;if(!S.alive||S.over){exitCar(true);return}
  for(const e of activeBots){if(e.runT>0)e.runT-=dt}
  if(!c.boat&&!c.heli)c.y=P.y;
+ if(Math.abs(ix)<1&&document.body.classList.contains('touch'))ix=Math.abs(ix)<.15?0:Math.sign(ix)*(Math.abs(ix)-.15)/.85;
+ c.hb=!!keys.Space;
  if(c.heli){if(jumpQ)c.vy=Math.max(c.vy,6);heliStep(c,dt,-iz,ix,keys.Space,P.crTarget||keys.ControlLeft)}else driveCar(c,dt,-iz,ix,me);
  P.x=c.x;P.z=c.z;P.vx=P.vz=0;if(c.boat){P.y=-.25;P.vy=0}if(c.heli){P.y=c.y;P.vy=0}
- let d=(c.ry+Math.PI)-yaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;yaw+=d*Math.min(1,dt*3.5);
+ let d=(c.ry+Math.PI)-yaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;yaw+=d*Math.min(1,dt*(c.heli||c.boat?3.5:6));
  P.face=c.ry;engT-=dt;if(engT<=0){engT=.22;tone(60+Math.abs(c.v)*5,55+Math.abs(c.v)*5,.3,.05,'sawtooth')}
 }
 // ---- bots driving
@@ -1173,7 +1177,7 @@ $('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'Warrior').sli
  catch(e){$('omsg').textContent='Could not join: '+(e&&e.message||e)}
  $('ojoin').disabled=false};
 $('load').classList.remove('on');$('title').classList.add('on');
-window.__game={placeMyHeli,HELISPEC,PAD,get MYHELI(){return MYHELI},placeMyBoat,BOATSPEC,DOCKB,get MYBOAT(){return MYBOAT},placeMyCar,CARSPEC,applyUpgrades,W,get MYCAR(){return MYCAR},enterBotCar,leaveBotCar,CARS,enterCar,exitCar,toggleCar,get DR(){return DR},makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
+window.__game={colliders,placeMyHeli,HELISPEC,PAD,get MYHELI(){return MYHELI},placeMyBoat,BOATSPEC,DOCKB,get MYBOAT(){return MYBOAT},placeMyCar,CARSPEC,applyUpgrades,W,get MYCAR(){return MYCAR},enterBotCar,leaveBotCar,CARS,enterCar,exitCar,toggleCar,get DR(){return DR},makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
 }catch(e){$('load').classList.remove('on');$('err').classList.add('on');$('errm').textContent=String(e&&e.message||e);console.error(e)}
 </script>
 </body>

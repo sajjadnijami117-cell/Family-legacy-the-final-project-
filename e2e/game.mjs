@@ -334,5 +334,23 @@ await q.keyboard.press('f');await q.waitForTimeout(700);
 const ld=await q.evaluate(()=>{const g=__game;return{dr:!!g.DR,y:g.P.y,gy:g.groundY(g.P.x,g.P.z)}});console.log('land',JSON.stringify(ld));
 ok(!ld.dr&&Math.abs(ld.y-ld.gy)<1.5,'land and get out');
 }
+// ---- phase M: car handling
+{
+for(const c of b.contexts())await c.close().catch(()=>{});
+const q=await mk('HANDLE');await q.waitForTimeout(500);await q.click('#go');await q.waitForTimeout(1200);
+await q.evaluate(()=>{const g=__game;const c=g.CARS.find(x=>!x.mine&&!x.police);window.__HC=c;g.P.x=c.x+2.5;g.P.z=c.z;g.P.y=g.groundY(g.P.x,g.P.z);for(const o of g.bots)o.hp=1e9});await q.waitForTimeout(700);
+await q.keyboard.press('f');await q.waitForTimeout(500);
+ok(await q.evaluate(()=>!!__game.DR),'handling: got into a car');
+await q.evaluate(()=>{const g=__game,c=g.DR;c.x=0.4;c.z=6;c.ry=0;c.v=15;c.st=0;g.colliders.push({x:1.7,z:16,r:1});window.__W=g.colliders[g.colliders.length-1]});
+await q.keyboard.down('w');
+await q.waitForFunction(()=>__game.DR&&__game.DR.z>22,null,{timeout:20000}).catch(()=>{});
+const gl=await q.evaluate(()=>{const c=__game.DR;return{z:c.z,x:c.x,v:c.v}});console.log('glance',JSON.stringify(gl));
+ok(gl.z>22&&gl.v>12,'a glancing hit on an obstacle does not stop the car');
+await q.evaluate(()=>{const g=__game,i=g.colliders.indexOf(window.__W);if(i>=0)g.colliders.splice(i,1);const c=g.DR;c.x=0;c.z=10;c.ry=0;c.v=14;c.st=0;window.__R0=c.ry});
+await q.keyboard.down('d');await q.waitForTimeout(900);
+const tr=await q.evaluate(()=>{const c=__game.DR;return{dry:c.ry-window.__R0}});await q.keyboard.up('d');await q.keyboard.up('w');console.log('turn',JSON.stringify(tr));
+ok(tr.dry<-.8,'the car turns right when you press D');
+await q.screenshot({path:'out/101-handling.png'});
+}
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
