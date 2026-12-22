@@ -152,7 +152,12 @@ body.play #pauseB{display:block}
 <div id="rotate"><span style="font-size:60px">📱</span>Please rotate your phone to landscape</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module">
+<script>
+(function(){function fail(m){var l=document.getElementById('load'),e=document.getElementById('err'),em=document.getElementById('errm');if(l)l.classList.remove('on');if(e)e.classList.add('on');if(em)em.textContent=m}
+window.__cdFail=fail;
+setTimeout(function(){var l=document.getElementById('load');if(l&&l.classList.contains('on'))fail('The game files are taking too long to load (3D engine from cdn.jsdelivr.net).')},30000)})();
+</script>
+<script type="module" onerror="__cdFail('Could not load the 3D engine (Three.js from cdn.jsdelivr.net).')">
 import * as THREE from 'three';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -490,8 +495,11 @@ const ring=new THREE.Mesh(new THREE.RingGeometry(1.4,1.6,32),new THREE.MeshBasic
 /* ---------- input ---------- */
 let playing=false;
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
+const isFormField=t=>!!t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'||t.isContentEditable);
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code)&&!isFormField(e.target))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
+const clearKeys=()=>{for(const k in keys)keys[k]=false};
+addEventListener('blur',clearKeys);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
 let yaw=0,pitch=.28,mx=0,mz=0,jumpQ=false;
 const look=(dx,dy,k)=>{k*=sensK*SV.sens;yaw-=dx*k;pitch=clamp(pitch+dy*k,-.35,1.0)};
 canvas.addEventListener('click',()=>{if(playing&&!IS_TOUCH&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.()});
@@ -1176,7 +1184,7 @@ $('ojoin').onclick=async()=>{const name=($('oname').value.trim()||'Warrior').sli
  try{try{localStorage.setItem('cd_name',name)}catch(e){}BR=$('omode').value==='br';await joinRoom(code,name);$('omsg').textContent='';$('onl').classList.remove('on');$('go').onclick()}
  catch(e){$('omsg').textContent='Could not join: '+(e&&e.message||e)}
  $('ojoin').disabled=false};
-$('load').classList.remove('on');$('title').classList.add('on');
+$('load').classList.remove('on');$('err').classList.remove('on');$('title').classList.add('on');
 window.__game={colliders,placeMyHeli,HELISPEC,PAD,get MYHELI(){return MYHELI},placeMyBoat,BOATSPEC,DOCKB,get MYBOAT(){return MYBOAT},placeMyCar,CARSPEC,applyUpgrades,W,get MYCAR(){return MYCAR},enterBotCar,leaveBotCar,CARS,enterCar,exitCar,toggleCar,get DR(){return DR},makePlayer,scene,gainXP,lvInfo,BW,DIFFS,loot,endMatch,botGren,setPause,get paused(){return paused},get CULL(){return CULL},toggleFull,SV,land:()=>{P.drop=false;P.y=floorAt(P.x,P.z,1e9)},activeBots:()=>activeBots,groundY,floorAt,terrainT,throwGren,gl,setADS,toggleCrouch,damage,me,setZone(t){zoneClock=t},get zoneR(){return zoneR},W,loot,get BR(){return BR},S,bots,fire,remotes,myId,get ONLINE(){return ONLINE},P,keys,renderer,scene,camera,colliders,get yaw(){return yaw},set yaw(v){yaw=v},get playing(){return playing}};
 }catch(e){$('load').classList.remove('on');$('err').classList.add('on');$('errm').textContent=String(e&&e.message||e);console.error(e)}
 </script>
