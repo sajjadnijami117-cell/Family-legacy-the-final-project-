@@ -217,9 +217,31 @@ const world=new THREE.Group();scene.add(world);
 { // ground
  const g=new THREE.PlaneGeometry(ISLAND*2+10,ISLAND*2+10,150,150);g.rotateX(-Math.PI/2);
  const pos=g.attributes.position,col=new Float32Array(pos.count*3);
- const c1=new THREE.Color('#6aa844'),c2=new THREE.Color('#88bd55'),c3=new THREE.Color('#58963b'),sand=new THREE.Color('#b0aa92'),t=new THREE.Color();
- for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),d=Math.hypot(x,z)/ISLAND,h=groundY(x,z);pos.setY(i,h);
-  t.copy(c1).lerp(c2,Math.sin(x*.21)*Math.cos(z*.17)*.5+.5).lerp(c3,clamp(h/6,0,.8)).lerp(sand,clamp((d-.86)/.12,0,1));col.set([t.r,t.g,t.b],i*3)}
+ // vertex colours are computed once here (no per-frame cost). Own hash-noise: never touches the shared seeded R()
+ const hs=(i,j)=>{let h=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+ const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return hs(i,j)*(1-u)*(1-v)+hs(i+1,j)*u*(1-v)+hs(i,j+1)*(1-u)*v+hs(i+1,j+1)*u*v};
+ const fbm=(x,z)=>vn(x,z)*.55+vn(x*2.1+7.3,z*2.1-3.1)*.3+vn(x*4.3-11.7,z*4.3+5.9)*.15;
+ const ss=(a,b,x)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q)};
+ const C=h=>new THREE.Color(h),cG1=C('#5c9a38'),cG2=C('#86bb52'),cG3=C('#477f33'),cDry=C('#a9b163'),cEarth=C('#8b7a50'),cRock=C('#8f8d84'),
+  cDirt=C('#a68d63'),cDust=C('#c4af86'),cSand=C('#dac99a'),cWet=C('#9f9370'),cBed=C('#4d6d69'),cMud=C('#6e5d3f'),t=C('#000');
+ const PON=[[-18,-26,5],[20,32,4]],NV=151,SP=(ISLAND*2+10)/150,H=new Float32Array(pos.count);
+ for(let i=0;i<pos.count;i++)H[i]=groundY(pos.getX(i),pos.getZ(i));
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),d=Math.hypot(x,z)/ISLAND,h=H[i];pos.setY(i,h);
+  const r=Math.floor(i/NV),c=i-r*NV,gx=H[r*NV+Math.min(NV-1,c+1)]-H[r*NV+Math.max(0,c-1)],gz=H[Math.min(NV-1,r+1)*NV+c]-H[Math.max(0,r-1)*NV+c],slope=Math.hypot(gx,gz)/(2*SP);
+  const n1=fbm(x*.035,z*.035),n2=fbm(x*.13+20,z*.13-9),n3=vn(x*.6,z*.6),n4=fbm(x*.07+50,z*.07+30);
+  // grass: lush base, light meadow patches, shaded dark patches, large dry patches
+  t.copy(cG1).lerp(cG2,ss(.35,.75,n2)*.9).lerp(cG3,ss(.55,.8,n4)*.6).lerp(cDry,ss(.55,.88,n1)*.7);
+  // hills: dry tops, earthy then rocky slopes
+  t.lerp(cDry,ss(3,6.5,h)*.35).lerp(cEarth,ss(.1,.22,slope+(n2-.5)*.06)*.7).lerp(cRock,ss(.235,.3,slope+(n3-.5)*.07)*.7);
+  // dirt and dust shoulders along the two streets (fade out past the street ends)
+  const ax=Math.abs(x),az=Math.abs(z),dr=Math.min(az+(ax>88?(ax-88)*1.5:0),ax+(az>88?(az-88)*1.5:0));
+  t.lerp(cDirt,ss(8.5,4.8,dr)*(.3+.7*n2)*.8).lerp(cDust,ss(7,5,dr)*n3*.35);
+  // pond rims
+  for(const[px,pz,pr]of PON){const q=Math.hypot(x-px,z-pz)-pr;if(q<3)t.lerp(cMud,ss(3,.2,q)*.8)}
+  // coast: scrub band, irregular dry sand, wet sand at the waterline, darker sea bed
+  const de=d+(fbm(x*.05+100,z*.05+100)-.5)*.05;
+  t.lerp(cDry,ss(.78,.88,de)*.8).lerp(cSand,ss(.885,.95,de)*(.85+.15*n3)).lerp(cWet,ss(-.15,-.85,h)*.9).lerp(cBed,ss(-.9,-2.2,h));
+  const j=.97+.06*vn(x*1.7,z*1.7);col[i*3]=t.r*j;col[i*3+1]=t.g*j;col[i*3+2]=t.b*j}
  g.computeVertexNormals();
  g.setAttribute('color',new THREE.BufferAttribute(col,3));
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));m.receiveShadow=true;world.add(m);
