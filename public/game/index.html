@@ -255,7 +255,7 @@ const waterFallback=(why,recompile)=>{if(useCpuWave)return;useCpuWave=true;water
 water.material.customProgramCacheKey=()=>'waveGPU1';
 water.material.onBeforeCompile=sh=>{const k='#include <begin_vertex>';if(!sh.vertexShader.includes(k)){waterFallback('begin_vertex chunk missing',false);return}sh.uniforms.uT=wU.uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace(k,k+'\ntransformed.z+=sin(transformed.x*.12+uT*1.2)*.12+cos(transformed.y*.1+uT*.9)*.1;')};
 {const prevSE=renderer.debug.onShaderError;renderer.debug.onShaderError=(gl,prog,vs,fs,...r)=>{let src='';try{src=gl.getShaderSource(vs)||''}catch(e){}
- if(src.includes('uniform float uT;'))waterFallback('shader compile error: '+(gl.getShaderInfoLog(vs)||'')+(gl.getShaderInfoLog(fs)||'')+(gl.getProgramInfoLog(prog)||''),true);
+ if(!src||src.includes('uniform float uT;'))waterFallback('shader compile error: '+(gl.getShaderInfoLog(vs)||'')+(gl.getShaderInfoLog(fs)||'')+(gl.getProgramInfoLog(prog)||''),true);
  else console.error('[shader] '+(gl.getShaderInfoLog(vs)||'')+(gl.getShaderInfoLog(fs)||'')+(gl.getProgramInfoLog(prog)||''));
  if(prevSE)prevSE(gl,prog,vs,fs,...r)}}
 
