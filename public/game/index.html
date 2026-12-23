@@ -249,6 +249,15 @@ const world=new THREE.Group();scene.add(world);
 const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500,64,64),new THREE.MeshStandardMaterial({color:'#2f7fa3',roughness:.2,metalness:.08,flatShading:true,transparent:true,opacity:.9}));
 water.rotation.x=-Math.PI/2;water.position.y=-.9;world.add(water);
 const wp=water.geometry.attributes.position,wbase=Float32Array.from(wp.array);
+// GPU wave (same formula as the CPU loop below); CPU loop stays as fallback via useCpuWave
+let useCpuWave=false;const wU={uT:{value:0}};
+const waterFallback=(why,recompile)=>{if(useCpuWave)return;useCpuWave=true;water.material.onBeforeCompile=()=>{};water.material.customProgramCacheKey=()=>'waveCPU';if(recompile)water.material.needsUpdate=true;console.error('[water] GPU wave off, CPU fallback: '+why)};
+water.material.customProgramCacheKey=()=>'waveGPU1';
+water.material.onBeforeCompile=sh=>{const k='#include <begin_vertex>';if(!sh.vertexShader.includes(k)){waterFallback('begin_vertex chunk missing',false);return}sh.uniforms.uT=wU.uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace(k,k+'\ntransformed.z+=sin(transformed.x*.12+uT*1.2)*.12+cos(transformed.y*.1+uT*.9)*.1;')};
+{const prevSE=renderer.debug.onShaderError;renderer.debug.onShaderError=(gl,prog,vs,fs,...r)=>{let src='';try{src=gl.getShaderSource(vs)||''}catch(e){}
+ if(src.includes('uniform float uT;'))waterFallback('shader compile error: '+(gl.getShaderInfoLog(vs)||'')+(gl.getShaderInfoLog(fs)||'')+(gl.getProgramInfoLog(prog)||''),true);
+ else console.error('[shader] '+(gl.getShaderInfoLog(vs)||'')+(gl.getShaderInfoLog(fs)||'')+(gl.getProgramInfoLog(prog)||''));
+ if(prevSE)prevSE(gl,prog,vs,fs,...r)}}
 
 function box(w,h,d,m,x,y,z,parent){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;(parent||world).add(o);return o}
 function hut(x,z,ry,s=1){HUTS.push([x,z]);
@@ -581,8 +590,8 @@ function update(dt){
  camPos.lerp(want,Math.min(1,dt*18));camera.position.copy(camPos);camera.lookAt(camPos.x+fwd.x,camPos.y+fwd.y,camPos.z+fwd.z)}
  sun.position.set(P.x,0,P.z).addScaledVector(SUNDIR,70);sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
  sky.position.copy(camera.position);
- const a=wp.array;for(let i=0;i<wp.count;i++){const x=wbase[i*3],y=wbase[i*3+1];a[i*3+2]=Math.sin(x*.12+T*1.2)*.12+Math.cos(y*.1+T*.9)*.1}
- wp.needsUpdate=true;
+ if(useCpuWave){const a=wp.array;for(let i=0;i<wp.count;i++){const x=wbase[i*3],y=wbase[i*3+1];a[i*3+2]=Math.sin(x*.12+T*1.2)*.12+Math.cos(y*.1+T*.9)*.1}
+ wp.needsUpdate=true}else wU.uT.value=T;
  gameUpdate(dt);carUI();
 }
 
