@@ -4,11 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Char Dokhol — Island Conquest</title>
-<meta name="theme-color" content="#122a14">
+<meta name="theme-color" content="#090d12">
 <style>
-:root{--gold:#e9c765;--gold2:#f6dc8a;--b:clamp(54px,17vh,84px)}
+:root{--gold:var(--c-gold);--gold2:var(--c-gold2);--b:clamp(54px,17vh,84px);
+/* CROWN OF TIDES design tokens (F1: defined only, components not yet migrated) */
+--c-bg:#090d12;--c-surface:#111820;--c-surface2:#18222d;--c-line:#263444;
+--c-gold:#e9c765;--c-gold2:#f6dc8a;--c-gold-d:#b8892a;
+--c-teal:#1fb8a6;--c-teal-d:#0f6f66;--c-teal-glow:rgba(31,184,166,.35);
+--c-text:#eef2f5;--c-mute:#9fb0bd;--c-danger:#e5484d;--c-ok:#4cc38a;
+--r-s:8px;--r-m:12px;--r-l:18px;
+--fs-s:clamp(11px,2.4vh,13px);--fs-m:clamp(13px,2.9vh,16px);--fs-l:clamp(16px,3.6vh,21px);--fs-xl:clamp(24px,6vh,38px);--fs-hero:clamp(32px,11vh,72px);
+--sh-1:0 2px 6px rgba(0,0,0,.4);--sh-glow:0 0 10px var(--c-teal-glow);
+--t-fast:.15s;--t-med:.22s}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;background:#0b160c;overflow:hidden;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#fff;touch-action:none}
+html,body{margin:0;height:100%;background:var(--c-bg);overflow:hidden;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#fff;touch-action:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;background:rgba(10,22,11,.55);z-index:5}
 .scr.on{display:flex}
