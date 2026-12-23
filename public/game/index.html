@@ -246,7 +246,7 @@ const world=new THREE.Group();scene.add(world);
  g.setAttribute('color',new THREE.BufferAttribute(col,3));
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));m.receiveShadow=true;world.add(m);
 }
-const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500,64,64),new THREE.MeshStandardMaterial({color:'#3f86a8',roughness:.2,metalness:.45,flatShading:true,transparent:true,opacity:.93}));
+const water=new THREE.Mesh(new THREE.PlaneGeometry(500,500,64,64),new THREE.MeshStandardMaterial({color:'#2f7fa3',roughness:.2,metalness:.08,flatShading:true,transparent:true,opacity:.9}));
 water.rotation.x=-Math.PI/2;water.position.y=-.9;world.add(water);
 const wp=water.geometry.attributes.position,wbase=Float32Array.from(wp.array);
 
@@ -582,7 +582,7 @@ function update(dt){
  sun.position.set(P.x,0,P.z).addScaledVector(SUNDIR,70);sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
  sky.position.copy(camera.position);
  const a=wp.array;for(let i=0;i<wp.count;i++){const x=wbase[i*3],y=wbase[i*3+1];a[i*3+2]=Math.sin(x*.12+T*1.2)*.12+Math.cos(y*.1+T*.9)*.1}
- wp.needsUpdate=true;water.geometry.computeVertexNormals();
+ wp.needsUpdate=true;
  gameUpdate(dt);carUI();
 }
 
