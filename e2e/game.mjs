@@ -352,5 +352,41 @@ const tr=await q.evaluate(()=>{const c=__game.DR;return{dry:c.ry-window.__R0}});
 ok(tr.dry<-.8,'the car turns right when you press D');
 await q.screenshot({path:'out/101-handling.png'});
 }
+// ---- phase L1: weapon loadout (read-only view)
+{const lp=await mk('LOADOUT');
+ const snap=()=>lp.evaluate(()=>JSON.stringify(__game.SV));
+ const s0=await snap();
+ await lp.click('#loadBtn');
+ ok(await lp.evaluate(()=>document.getElementById('loadout').classList.contains('on')&&!document.getElementById('title').classList.contains('on')),'loadout opens from the menu');
+ await lp.screenshot({path:'out/110-loadout.png'});
+ const orig=await lp.evaluate(()=>JSON.stringify(__game.SV.own.wu));
+ const rows=()=>lp.evaluate(()=>{const o={};document.querySelectorAll('#lodet .lo-r').forEach(r=>{o[r.children[0].textContent]=r.children[2].textContent});return o});
+ let bad=[];
+ for(const k of ['pistol','rifle','shotgun','sniper'])for(let t=0;t<4;t++){
+  await lp.evaluate(([k,t])=>{const wu=[];for(let i=1;i<=t;i++)wu.push(k+i);__game.SV.own.wu=wu;__game.applyUpgrades()},[k,t]);
+  await lp.click('#loadx');await lp.click('#loadBtn');
+  await lp.click('#lotabs [data-c="'+k+'"]');await lp.click('#lodet .lo-t[data-t="'+t+'"]');
+  const r=await rows();
+  const w=await lp.evaluate(k=>{const x=__game.W[k];return{dmg:x.dmg,head:x.head,rate:x.rate,mag:x.mag,pel:x.pellets||1}},k);
+  const exp={Damage:String(Math.round(w.dmg)),Headshot:String(Math.round(w.head)),'Fire rate':(1/w.rate).toFixed(1)+'/s',Magazine:String(w.mag)};
+  for(const q in exp)if(r[q]!==exp[q])bad.push(k+t+' '+q+' shown '+r[q]+' live '+exp[q]);
+  if(w.pel>1){const tk=Object.keys(r).find(x=>x.startsWith('Total'));if(r[tk]!==String(Math.round(w.dmg)*w.pel))bad.push(k+t+' total '+r[tk])}
+ }
+ console.log('loadout stats mismatches',JSON.stringify(bad));
+ ok(bad.length===0,'loadout stats match applyUpgrades for 4 weapons x 4 tiers');
+ await lp.evaluate(o=>{__game.SV.own.wu=JSON.parse(o);__game.applyUpgrades()},orig);
+ await lp.click('#lotabs [data-c="melee"]');
+ ok(await lp.evaluate(()=>document.getElementById('lodet').innerText.includes('No upgrades')&&document.querySelectorAll('#lodet .lo-t').length===0),'melee has no upgrade tiers');
+ await lp.click('#loadx');await lp.click('#loadBtn');await lp.click('#lotabs [data-c="rifle"]');await lp.click('#lodet .lo-t[data-t="3"]');await lp.click('#loadx');
+ ok(await lp.evaluate(()=>document.getElementById('title').classList.contains('on')&&!document.getElementById('loadout').classList.contains('on')),'back returns to the menu');
+ ok(await snap()===s0,'SV unchanged by opening, browsing and closing the loadout');
+ await lp.click('#loadBtn');await lp.click('#loadshop');
+ ok(await lp.evaluate(()=>document.getElementById('shop').classList.contains('on')&&!document.getElementById('loadout').classList.contains('on')),'upgrade in shop opens the shop');
+ await lp.click('#shopx');
+ ok(await lp.evaluate(()=>document.getElementById('title').classList.contains('on')),'shop returns to the menu');
+ ok(await snap()===s0,'SV unchanged after the shop round trip');
+ await lp.click('#go');await lp.waitForFunction(()=>__game.playing,null,{timeout:30000}).catch(()=>{});
+ ok(await lp.evaluate(()=>!!__game.playing),'classic mode still starts after using the loadout');
+}
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);

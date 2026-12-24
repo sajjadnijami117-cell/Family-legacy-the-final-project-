@@ -140,6 +140,33 @@ body.play #pauseB{display:block}
 #title .tl-mode span{font-size:var(--fs-s);font-weight:700;opacity:.82;letter-spacing:.02em}
 #title .tl-on{background:linear-gradient(#2fd8c3,var(--c-teal));color:#03110f;border-color:#a8f3e8;box-shadow:0 4px 0 var(--c-teal-d)}
 .tl-nav{display:flex;gap:10px}#title .tl-nav .btn{flex:1;width:auto;padding-left:8px;padding-right:8px}
+/* ---- Weapon Loadout (read-only, #loadout only) ---- */
+#loadout{justify-content:flex-start;gap:clamp(4px,1.2vh,9px);padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.lo-top{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+#loadout h1{font-size:clamp(20px,5.6vh,34px);margin:0;letter-spacing:.08em}
+.lo-btns{display:flex;gap:8px}#loadout .lo-btns .btn{margin:0;padding:5px 12px;font-size:clamp(12px,2.8vh,15px)}
+.lo-tabs{display:flex;gap:6px;width:100%}
+.lo-tab{flex:1;padding:clamp(4px,1.1vh,8px) 4px;border:1px solid var(--c-line);background:var(--c-surface);color:var(--c-mute);border-radius:var(--r-s);font:inherit;font-weight:800;font-size:var(--fs-s);letter-spacing:.04em}
+.lo-tab.on{color:#1a1203;background:linear-gradient(var(--c-gold2),var(--c-gold));border-color:#fff3c4}
+.lo-main{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.6fr);gap:10px;width:100%;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;text-align:left;align-content:start}
+.lo-list{display:flex;flex-direction:column;gap:6px}
+.lo-card{display:flex;flex-direction:column;align-items:flex-start;padding:8px 10px;border:1px solid var(--c-line);background:var(--c-surface);color:var(--c-text);border-radius:var(--r-m);font:inherit;text-align:left}
+.lo-card b{font-size:var(--fs-m)}.lo-card span{font-size:var(--fs-s);color:var(--c-mute);font-weight:700}
+.lo-card.on{border-color:var(--c-teal);box-shadow:var(--sh-glow)}
+.lo-det{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-m);padding:clamp(6px,1.4vh,10px) 12px;min-width:0}
+.lo-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--c-gold2);font-weight:900;font-size:var(--fs-l)}
+.lo-h small{color:var(--c-teal);font-size:var(--fs-s);font-weight:800}
+.lo-r{display:grid;grid-template-columns:clamp(62px,13vw,96px) 1fr auto;gap:8px;align-items:center;margin:clamp(2px,.7vh,5px) 0;font-size:var(--fs-s);font-weight:700}
+.lo-r span{color:var(--c-mute)}.lo-r i{display:block;height:7px;background:var(--c-line);border-radius:4px;overflow:hidden}
+.lo-r u{display:block;height:100%;background:var(--c-gold);border-radius:4px}.lo-r u.pv{background:var(--c-teal)}
+.lo-r b{min-width:48px;text-align:right;color:var(--c-text)}
+.lo-lad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:clamp(4px,1vh,8px)}
+.lo-t{border:1px solid var(--c-line);background:var(--c-surface2);color:var(--c-mute);border-radius:var(--r-s);padding:4px 2px;font:inherit;font-size:11px;font-weight:800;line-height:1.2}
+.lo-t b{display:block;font-size:var(--fs-m);color:var(--c-text)}
+.lo-t.own{border-color:var(--c-gold-d);color:var(--c-gold2)}.lo-t.own b{color:var(--c-gold2)}
+.lo-t.next{border-color:var(--c-teal);color:var(--c-teal)}.lo-t.sel{box-shadow:0 0 0 2px var(--c-teal-d)}
+.lo-note{margin-top:5px;font-size:11px;color:var(--c-mute);font-weight:600}
+@media(max-height:420px){.lo-r{margin:1px 0}.lo-note{display:none}#loadout .lo-btns .btn{padding:3px 10px}}
 @media(max-width:700px){#title .tl-prof .sub{font-size:12px;white-space:nowrap}.tl-prof{padding-left:10px;padding-right:10px}}
 @media(max-height:420px){#title .tl-mode{padding:6px 14px}#title .btn{font-size:14px;padding-top:6px;padding-bottom:6px}.tl-logo{width:34px}}
 #fmap{height:min(78vh,92vw);aspect-ratio:1;border:3px solid var(--gold);border-radius:12px;background:#000}
@@ -176,8 +203,13 @@ body.play #pauseB{display:block}
    <button class="btn tl-mode" id="goBR"><b>BATTLE ROYALE</b><span>Vs bots · last one standing wins</span></button>
    <button class="btn alt tl-mode" id="go"><b>CLASSIC</b><span>Deathmatch vs bots · first to 10 kills</span></button>
    <button class="btn alt tl-on" id="goOnline">Play online with friends</button>
-   <div class="tl-nav"><button class="btn alt" id="shopBtn">🪙 Shop</button><button class="btn alt" id="setBtn">⚙ Settings</button></div>
+   <div class="tl-nav"><button class="btn alt" id="loadBtn">🎯 Loadout</button><button class="btn alt" id="shopBtn">🪙 Shop</button><button class="btn alt" id="setBtn">⚙ Settings</button></div>
   </div>
+</div>
+<div class="scr" id="loadout">
+ <div class="lo-top"><h1>LOADOUT</h1><div class="lo-btns"><button class="btn alt" id="loadshop">🪙 Upgrade in Shop</button><button class="btn alt" id="loadx">Back</button></div></div>
+ <div class="lo-tabs" id="lotabs"></div>
+ <div class="lo-main"><div class="lo-list" id="lolist"></div><div class="lo-det" id="lodet"></div></div>
 </div>
 <div class="scr" id="shop"><h1 style="font-size:clamp(26px,7vh,46px)">Shop</h1><div class="sub" id="shopc"></div><div id="shopl"></div><button class="btn" id="shopx">Back</button></div>
 <div class="scr" id="set"><h1 style="font-size:clamp(26px,7vh,46px)">Settings</h1>
@@ -1217,6 +1249,37 @@ $('shopl').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b||!
  else if(k==='wu')return;
  if(k!=='wu')SV.eq[k]=it[0];saveSV();applyLook();applyUpgrades();renderShop();coinsText()});
 $('shopBtn').onclick=()=>{$('title').classList.remove('on');renderShop();$('shop').classList.add('on')};
+
+/* ---- Weapon Loadout: read-only view, never writes SV/save ---- */
+const LO_CATS=[['pistol','Pistol',['pistol']],['rifle','Rifle',['rifle']],['shotgun','Shotgun',['shotgun']],['sniper','Sniper',['sniper']],['melee','Melee',['fist']]],LO_RN=['I','II','III','IV'];
+const loTier=k=>{let t=0;for(let i=1;i<=3;i++)if(SV.own.wu.includes(k+i))t=i;return t};
+const loStats=(k,t)=>{const b=W0[k],f=1+.15*t;return{dmg:Math.round(b.dmg*f),head:Math.round(b.head*f),mag:b.mag+(MAGUP[k]||0)*t,rate:+(b.rate*(1-.06*t)).toFixed(3),spread:b.spread,pel:b.pellets,reload:b.reload,res:b.res}};
+const loUp=(k,t)=>SHOP.wu.find(it=>it[0]===k+t);
+function loRung(k,t){const it=loUp(k,t);if(!it)return{s:'none'};if(SV.own.wu.includes(it[0]))return{s:'own'};if(!prevOwn(it))return{s:'lock',why:'Needs '+LO_RN[t-1]};if(lvInfo(SV.xp).L<it[3])return{s:'lock',why:'Lv '+it[3]};return{s:'next',cost:it[2]}}
+let loCat='pistol',loWep='pistol',loView=-1;
+function renderLoadout(){
+ const cat=LO_CATS.find(c=>c[0]===loCat),ws=cat[2];if(!ws.includes(loWep))loWep=ws[0];
+ $('lotabs').innerHTML=LO_CATS.map(c=>'<button class="lo-tab'+(c[0]===loCat?' on':'')+'" data-c="'+c[0]+'">'+c[1]+'</button>').join('');
+ $('lolist').innerHTML=ws.map(k=>{const t=loTier(k),s=loStats(k,t);return'<button class="lo-card'+(k===loWep?' on':'')+'" data-w="'+k+'"><b>'+W0[k].n+(t?' '+LO_RN[t]:'')+'</b><span>'+(k==='fist'?'Melee':s.dmg+(s.pel>1?'\u00d7'+s.pel:'')+' dmg')+'</span></button>'}).join('');
+ const k=loWep,cur=loTier(k),hasUp=!!loUp(k,1),vt=loView<0?cur:loView,s=loStats(k,vt),cls=vt<=cur?'':'pv';
+ const row=(l,pct,v)=>'<div class="lo-r"><span>'+l+'</span><i><u class="'+cls+'" style="width:'+Math.max(2,Math.min(100,Math.round(pct)))+'%"></u></i><b>'+v+'</b></div>';
+ let h='<div class="lo-h"><span>'+W0[k].n+' '+(hasUp?LO_RN[vt]:'')+'</span><small>'+(hasUp?(vt===cur?'CURRENT':'PREVIEW'):'DEFAULT')+'</small></div>';
+ h+=row('Damage',s.dmg/125*100,s.dmg);
+ if(s.pel>1)h+=row('Total ('+s.pel+' pellets)',s.dmg*s.pel/125*100,s.dmg*s.pel);
+ h+=row('Headshot',s.head/220*100,s.head);
+ h+=row('Fire rate',1/s.rate/10*100,(1/s.rate).toFixed(1)+'/s');
+ if(k!=='fist'){h+=row('Spread',Math.sqrt(s.spread/.05)*100,s.spread.toFixed(4));h+=row('Magazine',s.mag/35*100,s.mag);h+=row('Ammo/pickup',s.res/100*100,s.res);h+=row('Reload',s.reload/2.5*100,s.reload+'s')}
+ if(hasUp){h+='<div class="lo-lad">'+[0,1,2,3].map(t=>{let st,tx;if(t===0){st='own';tx='Base'}else{const r=loRung(k,t),it=loUp(k,t);if(r.s==='own'){st='own';tx='Owned'}else if(r.s==='next'){st='next';tx='\ud83e\ude99'+r.cost+(SV.coins<r.cost?' (need '+(r.cost-SV.coins)+')':'')}else{st='lock';tx='\ud83d\udd12 '+r.why}}return'<button class="lo-t '+st+(t===vt?' sel':'')+'" data-t="'+t+'"><b>'+LO_RN[t]+'</b>'+tx+'</button>'}).join('')+'</div>'}
+ else h+='<div class="lo-note">No upgrades for this weapon.</div>';
+ h+='<div class="lo-note">Spread: lower = more accurate. Preview only; the weapons you carry depend on the game mode.</div>';
+ $('lodet').innerHTML=h}
+$('loadBtn').onclick=()=>{loView=-1;renderLoadout();$('title').classList.remove('on');$('loadout').classList.add('on')};
+$('loadx').onclick=()=>{$('loadout').classList.remove('on');$('title').classList.add('on')};
+$('loadshop').onclick=()=>{$('loadout').classList.remove('on');$('shopBtn').onclick()};
+$('lotabs').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;loCat=b.dataset.c;loWep=LO_CATS.find(c=>c[0]===loCat)[2][0];loView=-1;renderLoadout()};
+$('lolist').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;loWep=b.dataset.w;loView=-1;renderLoadout()};
+$('lodet').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;loView=+b.dataset.t;renderLoadout()};
+/* ---- end Weapon Loadout ---- */
 $('shopx').onclick=()=>{$('shop').classList.remove('on');coinsText();$('title').classList.add('on')};
 $('setBtn').onclick=()=>{$('sSens').value=Math.round(SV.sens*100);$('sLeft').checked=SV.lefty;$('sShadow').checked=SV.shadow;$('sDiff').querySelector('option[value=hard]').disabled=lvInfo(SV.xp).L<25;$('sDiff').value=SV.diff==='hard'&&lvInfo(SV.xp).L<25?'normal':SV.diff;$('title').classList.remove('on');$('set').classList.add('on')};
 $('setx').onclick=()=>{$('set').classList.remove('on');$('title').classList.add('on')};
