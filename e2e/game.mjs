@@ -443,8 +443,12 @@ await q.screenshot({path:'out/101-handling.png'});
  ok(ks.length===0,'no new save keys');
  await lp.click('#loadBtn');ok(await lp.evaluate(()=>document.getElementById('loadout').classList.contains('on')),'loadout still opens');await lp.click('#loadx');
  await lp.click('#shopBtn');await lp.click('#shoplk');await lp.click('.lk-sw[data-i="5"]');await lp.click('#lkx');
+ const dg=async tag=>console.log('DIAG',tag,JSON.stringify(await lp.evaluate(()=>{const g=__game,all=g.scene.children.filter(o=>o.userData&&o.userData.shirt),hx=o=>'#'+o.userData.shirt.color.getHexString();const pm=all.filter(o=>Math.abs(o.position.x-g.P.x)<1e-6&&Math.abs(o.position.z-g.P.z)<1e-6);const sh=new Set(all.map(o=>o.userData.shirt));return{eq:g.SV.eq.shirt,matched:pm.length,matchedCol:pm.map(hx),all:all.map(o=>[hx(o),+o.position.x.toFixed(1),+o.position.z.toFixed(1)]).slice(0,8),nAll:all.length,distinctMats:sh.size,sameMatAsFirst:all.filter(o=>o.userData.shirt===all[0].userData.shirt).length,P:[+g.P.x.toFixed(2),+g.P.z.toFixed(2)],drop:!!g.P.drop,playing:g.playing,BR:g.BR}})));
+ await dg('after-locker-back');
  await lp.click('#go');await lp.waitForFunction(()=>__game.playing,null,{timeout:30000}).catch(()=>{});
+ await dg('game-started');
  ok(await lp.evaluate(()=>__game.playing)&&await col()==='#2e86c1','game starts with the equipped outfit after using the locker');
+ await lp.waitForTimeout(1500);await dg('game-started+1.5s');
 }
 // ---- phase L1: weapon loadout (read-only view)
 {const lp=await mk('LOADOUT');
