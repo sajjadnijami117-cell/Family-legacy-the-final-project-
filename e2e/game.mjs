@@ -352,6 +352,58 @@ const tr=await q.evaluate(()=>{const c=__game.DR;return{dry:c.ry-window.__R0}});
 ok(tr.dry<-.8,'the car turns right when you press D');
 await q.screenshot({path:'out/101-handling.png'});
 }
+// ---- phase S1: shop redesign (tabs, cards, status, weapon rows, loadout link)
+{const sp=await mk('SHOP');
+ const snap=()=>sp.evaluate(()=>JSON.stringify(__game.SV));
+ await sp.evaluate(()=>{__game.SV.coins=100000});
+ await sp.click('#shopBtn');
+ await sp.screenshot({path:'out/111-shop.png'});
+ const tabs=await sp.evaluate(()=>[...document.querySelectorAll('#shtabs .lo-tab')].map(t=>t.textContent));
+ console.log('shop tabs',JSON.stringify(tabs));
+ ok(JSON.stringify(tabs)===JSON.stringify(['Weapons','Outfits','Vehicles','Boats','Helicopters','Parachutes']),'shop has the 6 category tabs');
+ const cnt=await sp.evaluate(()=>{const o={};document.querySelectorAll('#shopl .sh-sec').forEach(s=>{const c=[...s.querySelectorAll('.it')];o[s.dataset.sec]=c.length+(c.every(x=>x.dataset.k===s.dataset.sec)?'':'!')});o.total=document.querySelectorAll('#shopl .it').length;return o});
+ console.log('shop counts',JSON.stringify(cnt));
+ ok(cnt.wu==='12'&&cnt.shirt==='12'&&cnt.car==='5'&&cnt.boat==='4'&&cnt.heli==='3'&&cnt.chute==='8'&&cnt.total===44,'all 44 items are in their own category');
+ await sp.click('#shtabs [data-sec="car"]');
+ ok(await sp.evaluate(()=>{const g=document.getElementById('shopl'),t=g.querySelector('[data-sec="car"]').getBoundingClientRect().top-g.getBoundingClientRect().top;return(Math.abs(t)<=8||g.scrollTop+g.clientHeight>=g.scrollHeight-2)&&document.querySelector('#shtabs .on').textContent==='Vehicles'}),'category tab scrolls to its section');
+ // status at level 1: locked / available / equipped, and locked clicks change nothing
+ await sp.evaluate(()=>{__game.SV.xp=0;__game.SV.own.wu=[];__game.applyUpgrades()});
+ await sp.click('#shopx');await sp.click('#shopBtn');
+ const st=await sp.evaluate(()=>{const f=(k,i)=>document.querySelector('.it[data-k="'+k+'"][data-i="'+i+'"]').dataset.s;return{wuLock:f('wu',0),wuPrev:f('wu',1),shirtAvail:f('shirt',1),shirtDef:f('shirt',0),carLock:f('car',1),carNone:f('car',0)}});
+ console.log('shop status',JSON.stringify(st));
+ ok(st.wuLock==='locked'&&st.wuPrev==='locked'&&st.shirtAvail==='available'&&st.shirtDef==='equipped'&&st.carLock==='locked'&&st.carNone==='equipped','locked, available and equipped status shown');
+ const s1=await snap();
+ await sp.click('.it[data-k="wu"][data-i="0"]');await sp.click('.it[data-k="car"][data-i="1"]');await sp.click('.it[data-k="wu"][data-i="1"]');
+ ok(await snap()===s1,'clicking locked items does not change SV');
+ // buy + upgrade with real values
+ await sp.evaluate(()=>{__game.SV.xp=300000;__game.SV.coins=1000});
+ await sp.click('#shopx');await sp.click('#shopBtn');
+ ok(await sp.evaluate(()=>document.querySelector('.it[data-k="wu"][data-i="0"]').dataset.s==='available'&&document.querySelector('.it[data-k="wu"][data-i="1"]').dataset.s==='locked'),'upgrade is available only in order');
+ await sp.click('.it[data-k="wu"][data-i="0"]');
+ const up=await sp.evaluate(()=>({c:__game.SV.coins,own:__game.SV.own.wu.join(','),d:__game.W.pistol.dmg,s0:document.querySelector('.it[data-k="wu"][data-i="0"]').dataset.s,s1:document.querySelector('.it[data-k="wu"][data-i="1"]').dataset.s}));
+ console.log('shop upgrade',JSON.stringify(up));
+ ok(up.c===900&&up.own==='pistol1'&&up.d===21&&up.s0==='owned'&&up.s1==='available','weapon upgrade buys, applies and unlocks the next tier');
+ await sp.click('.it[data-k="shirt"][data-i="1"]');
+ ok(await sp.evaluate(()=>__game.SV.coins===840&&__game.SV.eq.shirt==='#2e86c1'&&document.querySelector('.it[data-k="shirt"][data-i="1"]').dataset.s==='equipped'),'outfit buys and shows as equipped');
+ await sp.evaluate(()=>{__game.SV.coins=5});await sp.click('#shopx');await sp.click('#shopBtn');
+ const s2=await snap();await sp.click('.it[data-k="shirt"][data-i="3"]');
+ ok(await snap()===s2,'not enough coins: SV unchanged');
+ // weapon rows show real values
+ await sp.evaluate(()=>{__game.SV.coins=100000;__game.SV.own.wu=['rifle1','rifle2','shotgun1','sniper1','sniper2','sniper3'];__game.applyUpgrades()});
+ await sp.click('#shopx');await sp.click('#shopBtn');
+ const bad=await sp.evaluate(()=>{const o=[];for(const k of['pistol','rifle','shotgun','sniper']){const w=__game.W[k],r=document.querySelector('.sh-wr[data-w="'+k+'"]'),g=x=>r.querySelector('[data-st="'+x+'"] .c').textContent,pel=w.pellets||1;const exp={dmg:String(w.dmg)+(pel>1?'\u00d7'+pel:''),head:String(w.head),rate:(1/w.rate).toFixed(1)+'/s',mag:String(w.mag)};for(const x in exp)if(g(x)!==exp[x])o.push(k+' '+x+' '+g(x)+' vs '+exp[x])}return o});
+ console.log('shop weapon stat mismatches',JSON.stringify(bad));
+ ok(bad.length===0,'shop weapon rows show the real live Damage, Headshot, Fire rate and Magazine');
+ // shop -> loadout -> shop
+ const s3=await snap();
+ await sp.click('.sh-lo[data-lo="rifle"]');
+ ok(await sp.evaluate(()=>document.getElementById('loadout').classList.contains('on')&&!document.getElementById('shop').classList.contains('on')&&document.querySelector('#lotabs .on').textContent==='Rifle'),'Preview in Loadout opens the matching weapon');
+ await sp.click('#loadshop');
+ ok(await sp.evaluate(()=>document.getElementById('shop').classList.contains('on')&&!document.getElementById('loadout').classList.contains('on')),'Loadout returns to the shop');
+ ok(await snap()===s3,'SV unchanged by Shop to Loadout to Shop');
+ await sp.click('#shopx');
+ ok(await sp.evaluate(()=>document.getElementById('title').classList.contains('on')),'shop Back returns to the menu');
+}
 // ---- phase L1: weapon loadout (read-only view)
 {const lp=await mk('LOADOUT');
  const snap=()=>lp.evaluate(()=>JSON.stringify(__game.SV));
