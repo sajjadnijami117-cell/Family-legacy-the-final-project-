@@ -199,6 +199,25 @@ body.play #pauseB{display:block}
 .sh-nx{margin-top:4px;font-size:11px;font-weight:800;color:var(--c-gold2)}
 .sh-wc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start}
 @media(max-height:420px){.sh-wr{padding:5px}.sh-ws,.sh-nx{margin-top:2px}#shop .it.sh-card{padding:4px 8px!important}#shopl .sh-sec h3 small{display:none}}
+/* ---- Outfit Locker (preview only, #locker only) ---- */
+#locker{background:transparent;justify-content:flex-start;gap:clamp(4px,1.2vh,9px);padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.lk-top{display:flex;align-items:center;gap:8px;width:100%;background:rgba(9,13,18,.8);border:1px solid var(--c-line);border-radius:var(--r-m);padding:4px 8px}
+#locker h1{font-size:clamp(18px,5vh,30px);margin:0;letter-spacing:.08em}
+#locker .lk-top .sub{flex:1;margin:0;text-align:center;font-size:clamp(11px,2.7vh,14px);color:var(--c-gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#locker .lk-top .btn{margin:0;padding:4px 12px;font-size:clamp(12px,2.8vh,15px);white-space:nowrap}
+.lk-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;width:100%;flex:1;min-height:0}
+.lk-panel{display:flex;flex-direction:column;gap:8px;min-height:0;background:rgba(17,24,32,.94);border:1px solid var(--c-line);border-radius:var(--r-m);padding:8px;text-align:left}
+.lk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:900}.lk-h b{font-size:var(--fs-l);color:var(--c-gold2)}
+.lk-h span{font-size:var(--fs-s);color:var(--c-mute)}.lk-h span[data-s="equipped"],.lk-h span[data-s="owned"]{color:var(--c-gold2)}.lk-h span[data-s="available"]{color:var(--c-teal)}
+.lk-m{font-size:var(--fs-s);font-weight:800;color:var(--c-text);margin-top:2px}.lk-n{font-size:11px;color:var(--c-mute);font-weight:600;margin-top:2px}
+.lk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;align-content:start}
+.lk-sw{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-m);color:var(--c-text);font-family:inherit;font-weight:800}
+.lk-sw i{width:26px;height:26px;border-radius:50%;border:2px solid #fff;display:block}.lk-sw small{font-size:10px;color:var(--c-mute);font-weight:800;white-space:nowrap}
+.lk-sw[data-s="equipped"]{border-color:var(--c-gold)}.lk-sw[data-s="equipped"] small,.lk-sw[data-s="owned"] small{color:var(--c-gold2)}
+.lk-sw[data-s="owned"]{border-color:var(--c-gold-d)}.lk-sw[data-s="available"] small{color:var(--c-teal)}.lk-sw[data-s="locked"]{opacity:.62}
+.lk-sw.sel{border-color:var(--c-teal);box-shadow:0 0 0 2px var(--c-teal-d)}
+@media(max-height:420px){.lk-panel{padding:5px;gap:4px}.lk-sw{padding:3px 2px;gap:1px}.lk-sw i{width:22px;height:22px}.lk-n{display:none}}
+#shop .sh-top #shoplk{white-space:nowrap}
 @media(max-width:700px){#title .tl-prof .sub{font-size:12px;white-space:nowrap}.tl-prof{padding-left:10px;padding-right:10px}}
 @media(max-height:420px){#title .tl-mode{padding:6px 14px}#title .btn{font-size:14px;padding-top:6px;padding-bottom:6px}.tl-logo{width:34px}}
 #fmap{height:min(78vh,92vw);aspect-ratio:1;border:3px solid var(--gold);border-radius:12px;background:#000}
@@ -243,7 +262,11 @@ body.play #pauseB{display:block}
  <div class="lo-tabs" id="lotabs"></div>
  <div class="lo-main"><div class="lo-list" id="lolist"></div><div class="lo-det" id="lodet"></div></div>
 </div>
-<div class="scr" id="shop"><div class="sh-top"><h1>SHOP</h1><div class="sub" id="shopc"></div><button class="btn alt" id="shopx">Back</button></div><div class="lo-tabs sh-tabs" id="shtabs"></div><div id="shopl"></div></div>
+<div class="scr" id="locker">
+ <div class="lk-top"><h1>OUTFITS</h1><div class="sub" id="lkc"></div><button class="btn alt" id="lkshop">Open Shop</button><button class="btn alt" id="lkx">Back</button></div>
+ <div class="lk-main"><div class="lk-stage"></div><div class="lk-panel"><div class="lk-det" id="lkdet"></div><div class="lk-grid" id="lkgrid"></div></div></div>
+</div>
+<div class="scr" id="shop"><div class="sh-top"><h1>SHOP</h1><div class="sub" id="shopc"></div><button class="btn alt" id="shoplk">👕 Try on</button><button class="btn alt" id="shopx">Back</button></div><div class="lo-tabs sh-tabs" id="shtabs"></div><div id="shopl"></div></div>
 <div class="scr" id="set"><h1 style="font-size:clamp(26px,7vh,46px)">Settings</h1>
  <label class="sl">Look sensitivity <input type="range" id="sSens" min="50" max="200" step="10"></label>
  <label class="sl">Bot difficulty <select id="sDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard (level 25)</option></select></label>
@@ -1301,6 +1324,22 @@ $('shtabs').onclick=e=>{const b=e.target.closest('[data-sec]');if(!b)return;cons
 $('shopl').addEventListener('scroll',()=>{if(shHold){shHold=false;return}const g=$('shopl'),y=g.scrollTop+4;let a=shAct;g.querySelectorAll('.sh-sec').forEach(s=>{if(s.offsetTop<=y)a=s.dataset.sec});if(a!==shAct){shAct=a;shTabs()}},{passive:true});
 $('shopl').addEventListener('click',e=>{const b=e.target.closest('[data-lo]');if(!b)return;loCat=b.dataset.lo;loWep=loCat;$('shop').classList.remove('on');$('loadBtn').onclick()});
 /* ---- end Shop UI ---- */
+/* ---- Outfit Locker (S2): preview only. Never writes SV/save; applyLook() restores the real outfit ---- */
+let lkSel=0;
+const lkCol=()=>player.userData.shirt.color;
+function lkStat(it){const own=SV.own.shirt.includes(it[0]),eq=SV.eq.shirt===it[0];return eq?'equipped':own?'owned':lvInfo(SV.xp).L<(it[3]||1)?'locked':'available'}
+function renderLocker(){
+ $('lkc').textContent='🪙 Coins: '+bn(SV.coins)+' · Level '+bn(lvInfo(SV.xp).L);
+ $('lkgrid').innerHTML=SHOP.shirt.map((it,i)=>{const s=lkStat(it);return'<button class="lk-sw'+(i===lkSel?' sel':'')+'" data-i="'+i+'" data-s="'+s+'" title="'+it[1]+'"><i style="background:'+it[0]+'"></i><small>'+({equipped:'Equipped',owned:'Owned',locked:'🔒 Lv '+(it[3]||1),available:it[2]?'🪙 '+bn(it[2]):'Free'})[s]+'</small></button>'}).join('');
+ const it=SHOP.shirt[lkSel],s=lkStat(it);
+ $('lkdet').innerHTML='<div class="lk-h"><b>'+it[1]+'</b><span data-s="'+s+'">'+({equipped:'EQUIPPED',owned:'OWNED',locked:'LOCKED',available:'AVAILABLE'})[s]+'</span></div><div class="lk-m">'+(it[2]?'🪙 '+bn(it[2]):'Free')+' · Lv '+(it[3]||1)+'</div><div class="lk-n">Preview only. Buy or equip in the Shop.</div>'}
+function lkOpen(){const e=SHOP.shirt.findIndex(it=>it[0]===SV.eq.shirt);lkSel=e<0?0:e;lkCol().set(SHOP.shirt[lkSel][0]);renderLocker();$('shop').classList.remove('on');$('locker').classList.add('on')}
+function lkClose(){applyLook();$('locker').classList.remove('on')}
+$('shoplk').onclick=lkOpen;
+$('lkgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;lkSel=+b.dataset.i;lkCol().set(SHOP.shirt[lkSel][0]);renderLocker()};
+$('lkx').onclick=()=>{lkClose();coinsText();$('title').classList.add('on')};
+$('lkshop').onclick=()=>{lkClose();$('shopBtn').onclick();const s=$('shopl').querySelector('.sh-sec[data-sec="shirt"]');if(s){shAct='shirt';shHold=true;$('shopl').scrollTop=s.offsetTop;shTabs()}};
+/* ---- end Outfit Locker ---- */
 /* ---- Weapon Loadout: read-only view, never writes SV/save ---- */
 const LO_CATS=[['pistol','Pistol',['pistol']],['rifle','Rifle',['rifle']],['shotgun','Shotgun',['shotgun']],['sniper','Sniper',['sniper']],['melee','Melee',['fist']]],LO_RN=['I','II','III','IV'];
 const loTier=k=>{let t=0;for(let i=1;i<=3;i++)if(SV.own.wu.includes(k+i))t=i;return t};

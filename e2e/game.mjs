@@ -404,6 +404,48 @@ await q.screenshot({path:'out/101-handling.png'});
  await sp.click('#shopx');
  ok(await sp.evaluate(()=>document.getElementById('title').classList.contains('on')),'shop Back returns to the menu');
 }
+// ---- phase S2: outfit locker (preview only)
+{const lp=await mk('LOCKER');
+ const snap=()=>lp.evaluate(()=>JSON.stringify(__game.SV)+'|'+localStorage.getItem('cd_save')+'|'+Object.keys(localStorage).sort().join(','));
+ const col=()=>lp.evaluate(()=>{const g=__game,o=g.scene.children.find(o=>o.userData&&o.userData.shirt&&Math.abs(o.position.x-g.P.x)<1e-6&&Math.abs(o.position.z-g.P.z)<1e-6);return o?'#'+o.userData.shirt.color.getHexString():null});
+ const eqc=()=>lp.evaluate(()=>__game.SV.eq.shirt);
+ await lp.evaluate(()=>{__game.SV.coins=1000;__game.SV.xp=0;if(!__game.SV.own.shirt.includes('#1e8449'))__game.SV.own.shirt.push('#1e8449')});
+ await lp.click('#shopBtn');await lp.click('#shoplk');
+ ok(await lp.evaluate(()=>document.getElementById('locker').classList.contains('on')&&!document.getElementById('shop').classList.contains('on')),'locker opens from the shop');
+ ok(await lp.evaluate(()=>document.querySelectorAll('#lkgrid .lk-sw').length)===12,'locker shows all 12 outfits');
+ const sts=await lp.evaluate(()=>[...document.querySelectorAll('.lk-sw')].map(x=>x.dataset.s));
+ console.log('locker status',sts.join(','));
+ ok(sts[0]==='equipped'&&sts[1]==='available'&&sts[2]==='owned'&&sts[4]==='locked','owned, locked, available and equipped outfits show correctly');
+ ok(await col()===await eqc(),'locker starts on the equipped outfit');
+ const s0=await snap();
+ await lp.click('.lk-sw[data-i="1"]');
+ console.log('preview colour',await col());
+ ok(await col()==='#2e86c1'&&await lp.evaluate(()=>document.querySelector('.lk-sw[data-i="1"]').classList.contains('sel')&&document.getElementById('lkdet').innerText.includes('Blue')),'selecting an outfit previews it on the 3D character');
+ await lp.click('.lk-sw[data-i="4"]');
+ ok(await col()==='#d4a017'&&await lp.evaluate(()=>document.querySelector('.lk-sw[data-i="4"]').dataset.s==='locked'),'a locked outfit can be previewed and is marked locked');
+ await lp.screenshot({path:'out/112-locker.png'});
+ ok(await snap()===s0,'previewing does not change SV or localStorage');
+ await lp.click('#lkx');
+ ok(await col()===await eqc()&&await lp.evaluate(()=>document.getElementById('title').classList.contains('on')&&!document.getElementById('locker').classList.contains('on')),'Back restores the equipped outfit colour and returns to the menu');
+ ok(await snap()===s0,'SV and localStorage unchanged after Back');
+ await lp.click('#shopBtn');await lp.click('#shoplk');await lp.click('.lk-sw[data-i="3"]');await lp.click('#lkshop');
+ ok(await col()===await eqc()&&await lp.evaluate(()=>document.getElementById('shop').classList.contains('on')&&!document.getElementById('locker').classList.contains('on')&&document.querySelector('#shtabs .on').textContent==='Outfits'),'Open Shop restores the colour and shows the Outfits section');
+ ok(await snap()===s0,'SV and localStorage unchanged after Open Shop');
+ // the existing shop purchase still works, and the locker reflects it
+ await lp.click('.it[data-k="shirt"][data-i="1"]');
+ ok(await eqc()==='#2e86c1'&&await col()==='#2e86c1','shop purchase still equips the outfit');
+ await lp.click('#shoplk');
+ ok(await lp.evaluate(()=>document.querySelector('.lk-sw[data-i="1"]').dataset.s==='equipped'&&document.querySelector('.lk-sw[data-i="0"]').dataset.s==='owned'),'locker shows the new equipped and owned state');
+ await lp.click('.lk-sw[data-i="6"]');await lp.click('#lkx');
+ ok(await col()==='#2e86c1','equipped outfit is restored after leaving the locker');
+ const ks=await lp.evaluate(()=>Object.keys(localStorage).filter(k=>k!=='cd_save'&&k!=='cd_name'));
+ console.log('extra localStorage keys',JSON.stringify(ks));
+ ok(ks.length===0,'no new save keys');
+ await lp.click('#loadBtn');ok(await lp.evaluate(()=>document.getElementById('loadout').classList.contains('on')),'loadout still opens');await lp.click('#loadx');
+ await lp.click('#shopBtn');await lp.click('#shoplk');await lp.click('.lk-sw[data-i="5"]');await lp.click('#lkx');
+ await lp.click('#go');await lp.waitForFunction(()=>__game.playing,null,{timeout:30000}).catch(()=>{});
+ ok(await lp.evaluate(()=>__game.playing)&&await col()==='#2e86c1','game starts with the equipped outfit after using the locker');
+}
 // ---- phase L1: weapon loadout (read-only view)
 {const lp=await mk('LOADOUT');
  const snap=()=>lp.evaluate(()=>JSON.stringify(__game.SV));
