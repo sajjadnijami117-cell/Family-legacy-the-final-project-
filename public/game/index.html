@@ -217,7 +217,22 @@ body.play #pauseB{display:block}
 .lk-sw[data-s="owned"]{border-color:var(--c-gold-d)}.lk-sw[data-s="available"] small{color:var(--c-teal)}.lk-sw[data-s="locked"]{opacity:.62}
 .lk-sw.sel{border-color:var(--c-teal);box-shadow:0 0 0 2px var(--c-teal-d)}
 @media(max-height:420px){.lk-panel{padding:5px;gap:4px}.lk-sw{padding:3px 2px;gap:1px}.lk-sw i{width:22px;height:22px}.lk-n{display:none}}
-#shop .sh-top #shoplk{white-space:nowrap}
+#shop .sh-top #shoplk,#shop .sh-top #shopgr{white-space:nowrap}#shop .sh-top .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- Vehicle Garage (G1, #garage only) ---- */
+#garage{justify-content:flex-start;gap:clamp(4px,1.2vh,9px);padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#garage h1{font-size:clamp(18px,5vh,30px);margin:0;letter-spacing:.08em}
+#garage .lk-top .sub{flex:1;margin:0;text-align:center;font-size:clamp(11px,2.7vh,14px);color:var(--c-gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#garage .lk-top .btn{margin:0;padding:4px 12px;font-size:clamp(12px,2.8vh,15px);white-space:nowrap}
+.gr-main{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:10px;width:100%;flex:1;min-height:0}
+.gr-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.gr-card{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-m);color:var(--c-text);font-family:inherit;text-align:left;min-width:0}
+.gr-card .ic{font-size:22px;flex:none}.gr-card .tx{min-width:0}.gr-card b{display:block;font-size:13px}.gr-card small{display:block;font-size:11px;font-weight:800;color:var(--c-mute)}
+.gr-card[data-s="equipped"]{border-color:var(--c-gold)}.gr-card[data-s="equipped"] small,.gr-card[data-s="owned"] small{color:var(--c-gold2)}
+.gr-card[data-s="owned"]{border-color:var(--c-gold-d)}.gr-card[data-s="available"] small{color:var(--c-teal)}.gr-card[data-s="locked"]{opacity:.62}
+.gr-card.sel{border-color:var(--c-teal);box-shadow:0 0 0 2px var(--c-teal-d)}
+.gr-det{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-m);padding:clamp(6px,1.4vh,10px) 12px;overflow-y:auto;min-height:0;text-align:left;touch-action:pan-y}
+.gr-det .lk-h span[data-s="equipped"],.gr-det .lk-h span[data-s="owned"]{color:var(--c-gold2)}.gr-det .lk-h span[data-s="available"]{color:var(--c-teal)}
+@media(max-height:420px){.gr-card{padding:4px 8px}.gr-card .ic{font-size:18px}.gr-det .lk-n{display:none}}
 @media(max-width:700px){#title .tl-prof .sub{font-size:12px;white-space:nowrap}.tl-prof{padding-left:10px;padding-right:10px}}
 @media(max-height:420px){#title .tl-mode{padding:6px 14px}#title .btn{font-size:14px;padding-top:6px;padding-bottom:6px}.tl-logo{width:34px}}
 #fmap{height:min(78vh,92vw);aspect-ratio:1;border:3px solid var(--gold);border-radius:12px;background:#000}
@@ -262,11 +277,16 @@ body.play #pauseB{display:block}
  <div class="lo-tabs" id="lotabs"></div>
  <div class="lo-main"><div class="lo-list" id="lolist"></div><div class="lo-det" id="lodet"></div></div>
 </div>
+<div class="scr" id="garage">
+ <div class="lk-top"><h1>GARAGE</h1><div class="sub" id="grc"></div><button class="btn alt" id="grshop">Open Shop</button><button class="btn alt" id="grx">Back</button></div>
+ <div class="lo-tabs" id="grtabs"></div>
+ <div class="gr-main"><div class="gr-list" id="grlist"></div><div class="gr-det" id="grdet"></div></div>
+</div>
 <div class="scr" id="locker">
  <div class="lk-top"><h1>OUTFITS</h1><div class="sub" id="lkc"></div><button class="btn alt" id="lkshop">Open Shop</button><button class="btn alt" id="lkx">Back</button></div>
  <div class="lk-main"><div class="lk-stage"></div><div class="lk-panel"><div class="lk-det" id="lkdet"></div><div class="lk-grid" id="lkgrid"></div></div></div>
 </div>
-<div class="scr" id="shop"><div class="sh-top"><h1>SHOP</h1><div class="sub" id="shopc"></div><button class="btn alt" id="shoplk">👕 Try on</button><button class="btn alt" id="shopx">Back</button></div><div class="lo-tabs sh-tabs" id="shtabs"></div><div id="shopl"></div></div>
+<div class="scr" id="shop"><div class="sh-top"><h1>SHOP</h1><div class="sub" id="shopc"></div><button class="btn alt" id="shoplk">👕 Try on</button><button class="btn alt" id="shopgr">🚗 Garage</button><button class="btn alt" id="shopx">Back</button></div><div class="lo-tabs sh-tabs" id="shtabs"></div><div id="shopl"></div></div>
 <div class="scr" id="set"><h1 style="font-size:clamp(26px,7vh,46px)">Settings</h1>
  <label class="sl">Look sensitivity <input type="range" id="sSens" min="50" max="200" step="10"></label>
  <label class="sl">Bot difficulty <select id="sDiff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard (level 25)</option></select></label>
@@ -1340,6 +1360,29 @@ $('lkgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;lkSel=
 $('lkx').onclick=()=>{lkClose();coinsText();$('title').classList.add('on')};
 $('lkshop').onclick=()=>{lkClose();$('shopBtn').onclick();const s=$('shopl').querySelector('.sh-sec[data-sec="shirt"]');if(s){shAct='shirt';shHold=true;$('shopl').scrollTop=s.offsetTop;shTabs()}};
 /* ---- end Outfit Locker ---- */
+/* ---- Vehicle Garage (G1): read-only view. Never writes SV/save; never builds or touches vehicles (CARS/colliders/world) ---- */
+const GR_TABS=[['car','Cars','🚗'],['boat','Boats','🚤'],['heli','Helicopters','🚁']],GR_SPEC={car:CARSPEC,boat:BOATSPEC,heli:HELISPEC};
+let grCat='car',grSel=0;
+function grStat(k,it){const own=SV.own[k].includes(it[0]),eq=SV.eq[k]===it[0];return eq?'equipped':own?'owned':lvInfo(SV.xp).L<(it[3]||1)?'locked':'available'}
+function renderGarage(){
+ $('grc').textContent='🪙 Coins: '+bn(SV.coins)+' · Level '+bn(lvInfo(SV.xp).L);
+ $('grtabs').innerHTML=GR_TABS.map(t=>'<button class="lo-tab'+(t[0]===grCat?' on':'')+'" data-g="'+t[0]+'">'+t[1]+'</button>').join('');
+ const k=grCat,ic=GR_TABS.find(t=>t[0]===k)[2],items=SHOP[k];if(grSel>=items.length)grSel=0;
+ const lab={equipped:'Equipped',owned:'Owned',available:'Available',locked:'Locked'};
+ $('grlist').innerHTML=items.map((it,i)=>{const s=grStat(k,it);return'<button class="gr-card'+(i===grSel?' sel':'')+'" data-i="'+i+'" data-s="'+s+'"><span class="ic">'+(it[0]==='none'?'🚶':ic)+'</span><span class="tx"><b>'+it[1]+'</b><small>'+({equipped:'Equipped',owned:'Owned',locked:'🔒 Lv '+(it[3]||1),available:it[2]?'🪙 '+bn(it[2]):'Free'})[s]+'</small></span></button>'}).join('');
+ const it=items[grSel],s=grStat(k,it),sp=GR_SPEC[k][it[0]];
+ const row=(l,pct,v)=>'<div class="lo-r"><span>'+l+'</span><i><u style="width:'+Math.max(2,Math.min(100,Math.round(pct)))+'%"></u></i><b>'+v+'</b></div>';
+ let h='<div class="lk-h"><b>'+it[1]+'</b><span data-s="'+s+'">'+lab[s].toUpperCase()+'</span></div><div class="lk-m">'+(it[2]?'🪙 '+bn(it[2]):'Free')+' · Lv '+(it[3]||1)+(it[4]?' · '+it[4]:'')+'</div>';
+ if(sp){h+='<div data-st="stats">'+row('Speed',sp.maxV/32*100,sp.maxV)+(k==='heli'?'':row('Acceleration',sp.acc/15*100,sp.acc))+row('Durability',(1-sp.armor)*100,Math.round((1-sp.armor)*100)+'%')+(k==='heli'?'':row('Run-over',sp.run/1.8*100,'\u00d7'+sp.run))+'</div>'}
+ else h+='<div class="lk-n" data-st="none">No vehicle: you start on foot.</div>';
+ h+='<div class="lk-n">Preview only. Buy or equip in the Shop.</div>';
+ $('grdet').innerHTML=h}
+$('shopgr').onclick=()=>{renderGarage();$('shop').classList.remove('on');$('garage').classList.add('on')};
+$('grtabs').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;grCat=b.dataset.g;grSel=0;renderGarage()};
+$('grlist').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;grSel=+b.dataset.i;renderGarage()};
+$('grx').onclick=()=>{$('garage').classList.remove('on');coinsText();$('title').classList.add('on')};
+$('grshop').onclick=()=>{$('garage').classList.remove('on');$('shopBtn').onclick();const s=$('shopl').querySelector('.sh-sec[data-sec="'+grCat+'"]');if(s){shAct=grCat;shHold=true;$('shopl').scrollTop=s.offsetTop;shTabs()}};
+/* ---- end Vehicle Garage ---- */
 /* ---- Weapon Loadout: read-only view, never writes SV/save ---- */
 const LO_CATS=[['pistol','Pistol',['pistol']],['rifle','Rifle',['rifle']],['shotgun','Shotgun',['shotgun']],['sniper','Sniper',['sniper']],['melee','Melee',['fist']]],LO_RN=['I','II','III','IV'];
 const loTier=k=>{let t=0;for(let i=1;i<=3;i++)if(SV.own.wu.includes(k+i))t=i;return t};

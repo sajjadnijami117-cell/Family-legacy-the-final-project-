@@ -404,6 +404,47 @@ await q.screenshot({path:'out/101-handling.png'});
  await sp.click('#shopx');
  ok(await sp.evaluate(()=>document.getElementById('title').classList.contains('on')),'shop Back returns to the menu');
 }
+// ---- phase G1: vehicle garage (read-only view)
+{const gp=await mk('GARAGE');
+ const snap=()=>gp.evaluate(()=>JSON.stringify(__game.SV)+'|'+localStorage.getItem('cd_save')+'|'+Object.keys(localStorage).sort().join(','));
+ const veh=()=>gp.evaluate(()=>[__game.CARS.length,__game.colliders.length,!!__game.MYCAR,!!__game.MYBOAT,!!__game.MYHELI].join(','));
+ await gp.evaluate(()=>{__game.SV.coins=5000;__game.SV.xp=0;if(!__game.SV.own.car.includes('sport'))__game.SV.own.car.push('sport');__game.SV.eq.car='none'});
+ const s0=await snap(),v0=await veh();
+ await gp.click('#shopBtn');await gp.click('#shopgr');
+ ok(await gp.evaluate(()=>document.getElementById('garage').classList.contains('on')&&!document.getElementById('shop').classList.contains('on')),'garage opens from the shop');
+ const tabs=await gp.evaluate(()=>[...document.querySelectorAll('#grtabs .lo-tab')].map(t=>t.textContent));
+ ok(JSON.stringify(tabs)===JSON.stringify(['Cars','Boats','Helicopters']),'garage has the 3 category tabs');
+ const cnt={};
+ for(const [c,t] of [['car','Cars'],['boat','Boats'],['heli','Helicopters']]){await gp.click('#grtabs [data-g="'+c+'"]');cnt[c]=await gp.evaluate(()=>document.querySelectorAll('#grlist .gr-card').length)}
+ console.log('garage cards',JSON.stringify(cnt));
+ ok(cnt.car===5&&cnt.boat===4&&cnt.heli===3,'garage shows all 12 shop vehicles (5 cars, 4 boats, 3 helicopters)');
+ await gp.click('#grtabs [data-g="car"]');
+ const st=await gp.evaluate(()=>[...document.querySelectorAll('#grlist .gr-card')].map(x=>x.dataset.s));
+ console.log('garage car status',st.join(','));
+ ok(st[0]==='equipped'&&st[1]==='owned'&&st[2]==='locked'&&st[3]==='locked'&&st[4]==='locked','equipped, owned and locked cars show correctly');
+ await gp.screenshot({path:'out/113-garage.png'});
+ const rows=async i=>{await gp.click('#grlist .gr-card[data-i="'+i+'"]');return gp.evaluate(()=>{const o={};document.querySelectorAll('#grdet .lo-r').forEach(r=>o[r.children[0].textContent]=r.children[2].textContent);return o})};
+ const truck=await rows(3),ex=await gp.evaluate(()=>{const c=__game.CARSPEC.truck;return{Speed:String(c.maxV),Acceleration:String(c.acc),Durability:Math.round((1-c.armor)*100)+'%','Run-over':'\u00d7'+c.run}});
+ console.log('truck stats',JSON.stringify(truck));
+ ok(JSON.stringify(truck)===JSON.stringify(ex),'car stats come from the real vehicle specs');
+ await gp.click('#grtabs [data-g="heli"]');const gun=await rows(2);
+ ok(gun.Speed==='32'&&gun.Durability==='70%'&&gun.Acceleration===undefined,'helicopter stats show speed and durability only');
+ await gp.click('#grtabs [data-g="boat"]');const spd=await rows(2);
+ ok(spd.Speed==='22'&&spd.Durability==='45%','boat stats come from the real vehicle specs');
+ ok(await snap()===s0&&await veh()===v0,'browsing the garage does not change SV, saves, CARS or colliders');
+ await gp.click('#grshop');
+ ok(await gp.evaluate(()=>document.getElementById('shop').classList.contains('on')&&!document.getElementById('garage').classList.contains('on')&&document.querySelector('#shtabs .on').textContent==='Boats'),'Open Shop returns to the matching shop section');
+ // existing shop purchase still works and the garage reflects it
+ await gp.evaluate(()=>{__game.SV.xp=300000});await gp.click('#shopx');await gp.click('#shopBtn');
+ await gp.click('.it[data-k="car"][data-i="1"]');
+ ok(await gp.evaluate(()=>__game.SV.eq.car==='sport'),'shop still equips a vehicle');
+ await gp.click('#shopgr');
+ ok(await gp.evaluate(()=>document.querySelector('#grlist .gr-card[data-i="1"]').dataset.s==='equipped'&&document.querySelector('#grlist .gr-card[data-i="0"]').dataset.s==='owned'),'garage shows the newly equipped car');
+ await gp.click('#grx');
+ ok(await gp.evaluate(()=>document.getElementById('title').classList.contains('on')&&!document.getElementById('garage').classList.contains('on')),'garage Back returns to the menu');
+ ok((await gp.evaluate(()=>Object.keys(localStorage).filter(k=>k!=='cd_save'&&k!=='cd_name'))).length===0,'no new save keys');
+ ok(await veh()===v0,'CARS and colliders still unchanged after the shop round trip');
+}
 // ---- phase S2: outfit locker (preview only)
 {const lp=await mk('LOCKER');
  const snap=()=>lp.evaluate(()=>JSON.stringify(__game.SV)+'|'+localStorage.getItem('cd_save')+'|'+Object.keys(localStorage).sort().join(','));
