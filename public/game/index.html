@@ -232,7 +232,7 @@ body.play #pauseB{display:block}
 .gr-card.sel{border-color:var(--c-teal);box-shadow:0 0 0 2px var(--c-teal-d)}
 .gr-det{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-m);padding:clamp(6px,1.4vh,10px) 12px;overflow-y:auto;min-height:0;text-align:left;touch-action:pan-y}
 .gr-det .lk-h span[data-s="equipped"],.gr-det .lk-h span[data-s="owned"]{color:var(--c-gold2)}.gr-det .lk-h span[data-s="available"]{color:var(--c-teal)}
-@media(max-height:420px){.gr-card{padding:4px 8px}.gr-card .ic{font-size:18px}.gr-det .lk-n{display:none}}
+@media(max-height:420px){.gr-card{padding:4px 8px}.gr-card .ic{font-size:18px}.gr-det .lk-n:last-child{display:none}.gr-det .lk-n[data-st="none"]{display:block}}
 @media(max-width:700px){#title .tl-prof .sub{font-size:12px;white-space:nowrap}.tl-prof{padding-left:10px;padding-right:10px}}
 @media(max-height:420px){#title .tl-mode{padding:6px 14px}#title .btn{font-size:14px;padding-top:6px;padding-bottom:6px}.tl-logo{width:34px}}
 #fmap{height:min(78vh,92vw);aspect-ratio:1;border:3px solid var(--gold);border-radius:12px;background:#000}
