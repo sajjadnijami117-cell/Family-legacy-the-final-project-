@@ -237,6 +237,31 @@ body.play #pauseB{display:block}
 @media(max-height:420px){#title .tl-mode{padding:6px 14px}#title .btn{font-size:14px;padding-top:6px;padding-bottom:6px}.tl-logo{width:34px}}
 #fmap{height:min(78vh,92vw);aspect-ratio:1;border:3px solid var(--gold);border-radius:12px;background:#000}
 #omsg{min-height:20px;margin-top:8px;color:#ffb4a8;font-size:13px}
+/* H1 — mobile HUD: thumb-arc layout (all positions relative to --hr/--hb corner) */
+:root{--hr:max(18px,env(safe-area-inset-right));--hb:max(14px,4.5vh)}
+#joy{left:max(20px,env(safe-area-inset-left));bottom:var(--hb);width:calc(var(--b)*2.25);height:calc(var(--b)*2.25);border:2px solid rgba(46,196,182,.55);background:radial-gradient(circle,rgba(8,14,20,.38),rgba(8,14,20,.55))}
+#joy i{width:calc(var(--b)*1.0);height:calc(var(--b)*1.0);margin:calc(var(--b)/-2);border:2px solid rgba(233,199,101,.9);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),rgba(46,196,182,.45))}
+.tb{border:2px solid rgba(233,199,101,.8);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.14),rgba(8,14,20,.62));box-shadow:0 2px 8px rgba(0,0,0,.45);font-size:clamp(16px,4.2vh,24px);width:calc(var(--b)*.82);height:calc(var(--b)*.82)}
+.tb.down{transform:scale(.92);background:rgba(233,199,101,.55)}
+.tb.on{border-color:#2ec4b6;background:rgba(46,196,182,.5)}
+#bFire{width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);right:var(--hr);bottom:calc(var(--hb) + var(--b)*.1);border-color:#ffd36b;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),rgba(179,32,42,.55));font-size:clamp(26px,7vh,40px)}
+#bJump{width:calc(var(--b)*1.0);height:calc(var(--b)*1.0);right:calc(var(--hr) + var(--b)*.25);bottom:calc(var(--hb) + var(--b)*1.75)}
+#bADS{width:calc(var(--b)*.9);height:calc(var(--b)*.9);right:calc(var(--hr) + var(--b)*1.7);bottom:calc(var(--hb) + var(--b)*.35)}
+#bCrouch{right:calc(var(--hr) + var(--b)*1.8);bottom:calc(var(--hb) + var(--b)*1.6)}
+#bGren{right:calc(var(--hr) + var(--b)*2.85);bottom:calc(var(--hb) + var(--b)*1.05)}
+#bReload{right:calc(var(--hr) + var(--b)*2.85);bottom:calc(var(--hb) + var(--b)*2.1)}
+#bSwap{width:calc(var(--b)*.76);height:calc(var(--b)*.76);right:calc(var(--hr) + var(--b)*1.6);bottom:calc(var(--hb) + var(--b)*2.65)}
+#bHeal{right:calc(var(--hr) + var(--b)*3.95);bottom:calc(var(--hb) + var(--b)*1.5);width:calc(var(--b)*.82);height:calc(var(--b)*.82);font-size:clamp(11px,2.8vh,16px)}
+#bCar{width:calc(var(--b)*.9);height:calc(var(--b)*.9);right:calc(var(--hr) + var(--b)*3.95);bottom:calc(var(--hb) + var(--b)*2.55)}
+#mmw{border:2px solid rgba(46,196,182,.85);box-shadow:0 0 0 2px rgba(8,14,20,.6),0 0 10px #000}
+#pauseB{border:2px solid rgba(233,199,101,.8);background:rgba(8,14,20,.6)}
+#badge{background:rgba(8,14,20,.62);border:1px solid rgba(233,199,101,.6);color:#ffd36b;font-size:13px;padding:2px 10px;border-radius:8px}
+#wpanel{width:clamp(118px,20vw,176px);background:rgba(8,14,20,.6);border:1px solid rgba(46,196,182,.55);padding:4px 7px;border-radius:8px;top:calc(max(8px,env(safe-area-inset-top)) + 28px)}
+#wammo{font-size:clamp(16px,4vh,24px)}
+#wname{font-size:11px}
+#wslots{margin-top:3px}
+.ws{min-height:26px;font-size:9px}
+#hpb{width:clamp(130px,24vw,260px)!important}
 </style>
 </head>
 <body>

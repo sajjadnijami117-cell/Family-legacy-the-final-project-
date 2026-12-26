@@ -536,5 +536,23 @@ await q.screenshot({path:'out/101-handling.png'});
  await lp.click('#go');await lp.waitForFunction(()=>__game.playing,null,{timeout:30000}).catch(()=>{});
  ok(await lp.evaluate(()=>!!__game.playing),'classic mode still starts after using the loadout');
 }
+// ---- phase H1: mobile HUD layout (reason: HUD redesign; checks geometry of the real in-game HUD, no existing test changed)
+{const hp=await mk('HUD');await hp.click('#go');await hp.waitForFunction(()=>__game.playing,null,{timeout:30000}).catch(()=>{});
+ for(const [w,h] of [[640,360],[844,390],[930,420]]){
+  await hp.setViewportSize({width:w,height:h});
+  const r=await hp.evaluate(()=>{document.body.classList.add('touch');document.getElementById('bCar').classList.add('show');
+   const ids=['joy','bFire','bJump','bADS','bCrouch','bGren','bReload','bSwap','bHeal','bCar'];const R={};
+   for(const id of ids){const e=document.getElementById(id);const c=getComputedStyle(e);const q=e.getBoundingClientRect();R[id]={v:c.display!=='none',x:q.left,y:q.top,r:q.right,b:q.bottom,w:q.width}}
+   return R});
+  const ids=Object.keys(r);let ov=[],off=[];
+  for(let i=0;i<ids.length;i++){const a=r[ids[i]];if(a.x<0||a.y<0||a.r>w||a.b>h)off.push(ids[i]);
+   for(let j=i+1;j<ids.length;j++){const c=r[ids[j]];if(a.r>c.x&&c.r>a.x&&a.b>c.y&&c.b>a.y)ov.push(ids[i]+'x'+ids[j])}}
+  ok(ids.every(k=>r[k].v),'HUD '+w+'x'+h+': all touch controls visible');
+  ok(ov.length===0,'HUD '+w+'x'+h+': no control overlaps another '+ov.join(','));
+  ok(off.length===0,'HUD '+w+'x'+h+': all controls inside the screen '+off.join(','));
+  ok(ids.filter(k=>k!=='joy').every(k=>r[k].w>=42),'HUD '+w+'x'+h+': touch targets at least 42px');
+  ok(r.bFire.w>=Math.max(...ids.filter(k=>k!=='joy'&&k!=='bFire').map(k=>r[k].w)),'HUD '+w+'x'+h+': Fire is the biggest button');
+ }
+}
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
