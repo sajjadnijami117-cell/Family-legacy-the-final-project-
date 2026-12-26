@@ -6,6 +6,75 @@ const errs=[]; const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
 async function mk(name,tut=true,xp=300000){const ctx=await b.newContext({viewport:{width:844,height:390}});if(tut)await ctx.addInitScript(x=>{try{if(!localStorage.getItem('cd_save'))localStorage.setItem('cd_save',JSON.stringify({tut:true,xp:x}))}catch(e){}},xp);const p=await ctx.newPage();
   p.on('pageerror',e=>errs.push(name+' PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(name+' CONSOLE '+m.text())});
   await p.goto('http://localhost:4173/game/');await p.waitForSelector('#title.on',{timeout:45000});return p}
+// ---- phase H2 (runs first, right after setup): touch controls - fire-drag aim, joystick + fire + look together, release/cancel (reason: new fire-drag aiming; real in-game handlers driven by synthetic multi-touch)
+{const tp=await mk('TOUCH');await tp.click('#go');await tp.waitForFunction(()=>__game.playing,null,{timeout:30000}).catch(()=>{});
+ await tp.evaluate(()=>{__game.land();document.body.classList.add('touch')});await tp.waitForTimeout(400);
+ await tp.evaluate(()=>{window.T=(sel,type,id,x,y)=>{const el=document.querySelector(sel);const t=new Touch({identifier:id,target:el,clientX:x,clientY:y});el.dispatchEvent(new TouchEvent(type,{touches:type==='touchend'||type==='touchcancel'?[]:[t],targetTouches:[t],changedTouches:[t],bubbles:true,cancelable:true}))};
+  window.C=id=>{const r=document.querySelector(id).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.width/2]};
+  window.PP=()=>[__game.P.x,__game.P.z]});
+ const st=()=>tp.evaluate(()=>({f:__game.S.firing,y:__game.yaw,p:window.PP(),am:__game.S.ammo}));
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const a0=await st();
+ // joystick (finger 1) pushed up, fire (finger 2) held, then dragged to aim
+ await tp.evaluate(()=>{const[x,y,r]=C('#joy');T('#joy','touchstart',1,x,y);T('#joy','touchmove',1,x,y-r*.8);const[fx,fy]=C('#bFire');T('#bFire','touchstart',2,fx,fy)});
+ await tp.waitForTimeout(150);
+ const y0=(await st()).y;
+ await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchmove',2,fx+40,fy);T('#bFire','touchmove',2,fx+80,fy)});
+ await tp.waitForTimeout(500);
+ const a1=await st();
+ ok(a1.f===true,'touch: Fire stays on while the finger is dragged');
+ ok(a1.am<a0.am,'touch: bullets are really fired while dragging (ammo '+a0.am+' -> '+a1.am+')');
+ ok(Math.abs(a1.y-y0)>1e-4,'touch: dragging on the Fire button turns the camera');
+ ok(dist(a1.p,a0.p)>0.3,'touch: joystick keeps moving the player while Fire is held and dragged');
+ const dFire=a1.y-y0;
+ // another finger moving over Fire must not aim
+ await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchmove',99,fx+200,fy)});
+ ok(Math.abs((await st()).y-a1.y)<1e-9,'touch: a different finger id does not aim through Fire');
+ // third finger: camera look on empty canvas, equal sensitivity for the same distance
+ const y1=(await st()).y;
+ await tp.evaluate(()=>{T('canvas','touchstart',3,420,150);T('canvas','touchmove',3,500,150)});
+ const a2=await st();
+ ok(Math.abs((a2.y-y1)-dFire)<1e-6,'touch: Fire-drag and canvas look use the same sensitivity for the same distance');
+ ok(a2.f===true,'touch: Fire, joystick and camera look are active at the same time');
+ await tp.evaluate(()=>{T('canvas','touchend',3,500,150)});
+ // second finger on Fire is ignored, first one owns it
+ await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',5,fx,fy);T('#bFire','touchend',5,fx,fy)});
+ ok((await st()).f===true,'touch: a second finger lifting off Fire does not stop shooting');
+ // release Fire: shooting stops, joystick keeps going
+ await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchend',2,fx+80,fy)});
+ const b0=await st();await tp.waitForTimeout(400);const b1=await st();
+ ok(b0.f===false,'touch: releasing Fire stops shooting');
+ ok(dist(b1.p,b0.p)>0.2,'touch: joystick still moves after Fire is released');
+ const yb=b1.y;
+ await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchmove',2,fx+300,fy)});
+ ok(Math.abs((await st()).y-yb)<1e-9,'touch: no aiming after Fire is released (no stuck aim)');
+ // joystick release stops movement
+ await tp.evaluate(()=>{const[x,y]=C('#joy');T('#joy','touchend',1,x,y)});
+ await tp.waitForTimeout(300);const c0=await st();await tp.waitForTimeout(400);const c1=await st();
+ ok(dist(c1.p,c0.p)<0.05,'touch: releasing the joystick stops movement');
+ // cancel
+ await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',7,fx,fy)});
+ ok((await st()).f===true,'touch: Fire starts again');
+ await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchcancel',7,fx,fy)});
+ ok((await st()).f===false,'touch: touchcancel stops shooting (no stuck fire)');
+ await tp.evaluate(()=>{const[x,y,r]=C('#joy');T('#joy','touchstart',8,x,y);T('#joy','touchmove',8,x,y-r*.8)});
+ await tp.waitForTimeout(250);
+ await tp.evaluate(()=>{const[x,y]=C('#joy');T('#joy','touchcancel',8,x,y)});
+ await tp.waitForTimeout(300);const d0=await st();await tp.waitForTimeout(400);const d1=await st();
+ ok(dist(d1.p,d0.p)<0.05,'touch: joystick touchcancel stops movement');
+ // hidden page releases fire
+ await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',9,fx,fy)});
+ await tp.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))});
+ ok((await st()).f===false,'touch: hiding the page releases Fire');
+ await tp.evaluate(()=>{delete document.hidden;const[fx,fy]=C('#bFire');T('#bFire','touchend',9,fx,fy)});
+ // desktop mouse drag still turns the camera and does not shoot
+ const ym=(await st()).y;
+ await tp.mouse.move(420,150);await tp.mouse.down();await tp.mouse.move(470,150,{steps:5});await tp.mouse.up();
+ const dm=await st();
+ ok(Math.abs(dm.y-ym)>1e-4,'desktop: mouse drag still turns the camera');
+ ok(dm.f===false,'desktop: mouse drag does not fire without pointer lock');
+ await tp.context().close();
+}
 // ---- offline deathmatch weapons
 let p=await mk('DM'); await p.click('#go'); await p.waitForTimeout(1000);
 ok(await p.evaluate(()=>__game.S.w==='rifle'&&!__game.BR),'DM starts with rifle');
@@ -553,73 +622,6 @@ await q.screenshot({path:'out/101-handling.png'});
   ok(ids.filter(k=>k!=='joy').every(k=>r[k].w>=42),'HUD '+w+'x'+h+': touch targets at least 42px');
   ok(r.bFire.w>=Math.max(...ids.filter(k=>k!=='joy'&&k!=='bFire').map(k=>r[k].w)),'HUD '+w+'x'+h+': Fire is the biggest button');
  }
-}
-// ---- phase H2: touch controls - fire-drag aim, joystick + fire + look together, release/cancel (reason: new fire-drag aiming; real in-game handlers driven by synthetic multi-touch)
-{const tp=await mk('TOUCH');await tp.click('#go');await tp.waitForFunction(()=>__game.playing,null,{timeout:30000}).catch(()=>{});
- await tp.evaluate(()=>{__game.land();document.body.classList.add('touch')});await tp.waitForTimeout(400);
- await tp.evaluate(()=>{window.T=(sel,type,id,x,y)=>{const el=document.querySelector(sel);const t=new Touch({identifier:id,target:el,clientX:x,clientY:y});el.dispatchEvent(new TouchEvent(type,{touches:type==='touchend'||type==='touchcancel'?[]:[t],targetTouches:[t],changedTouches:[t],bubbles:true,cancelable:true}))};
-  window.C=id=>{const r=document.querySelector(id).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.width/2]};
-  window.PP=()=>[__game.P.x,__game.P.z]});
- const st=()=>tp.evaluate(()=>({f:__game.S.firing,y:__game.yaw,p:window.PP()}));
- const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
- const a0=await st();
- // joystick (finger 1) pushed up, fire (finger 2) held, then dragged to aim
- await tp.evaluate(()=>{const[x,y,r]=C('#joy');T('#joy','touchstart',1,x,y);T('#joy','touchmove',1,x,y-r*.8);const[fx,fy]=C('#bFire');T('#bFire','touchstart',2,fx,fy)});
- await tp.waitForTimeout(150);
- const y0=(await st()).y;
- await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchmove',2,fx+40,fy);T('#bFire','touchmove',2,fx+80,fy)});
- await tp.waitForTimeout(500);
- const a1=await st();
- ok(a1.f===true,'touch: Fire stays on while the finger is dragged');
- ok(Math.abs(a1.y-y0)>1e-4,'touch: dragging on the Fire button turns the camera');
- ok(dist(a1.p,a0.p)>0.3,'touch: joystick keeps moving the player while Fire is held and dragged');
- const dFire=a1.y-y0;
- // another finger moving over Fire must not aim
- await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchmove',99,fx+200,fy)});
- ok(Math.abs((await st()).y-a1.y)<1e-9,'touch: a different finger id does not aim through Fire');
- // third finger: camera look on empty canvas, equal sensitivity for the same distance
- const y1=(await st()).y;
- await tp.evaluate(()=>{T('canvas','touchstart',3,420,150);T('canvas','touchmove',3,500,150)});
- const a2=await st();
- ok(Math.abs((a2.y-y1)-dFire)<1e-6,'touch: Fire-drag and canvas look use the same sensitivity for the same distance');
- ok(a2.f===true,'touch: Fire, joystick and camera look are active at the same time');
- await tp.evaluate(()=>{T('canvas','touchend',3,500,150)});
- // second finger on Fire is ignored, first one owns it
- await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',5,fx,fy);T('#bFire','touchend',5,fx,fy)});
- ok((await st()).f===true,'touch: a second finger lifting off Fire does not stop shooting');
- // release Fire: shooting stops, joystick keeps going
- await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchend',2,fx+80,fy)});
- const b0=await st();await tp.waitForTimeout(400);const b1=await st();
- ok(b0.f===false,'touch: releasing Fire stops shooting');
- ok(dist(b1.p,b0.p)>0.2,'touch: joystick still moves after Fire is released');
- const yb=b1.y;
- await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchmove',2,fx+300,fy)});
- ok(Math.abs((await st()).y-yb)<1e-9,'touch: no aiming after Fire is released (no stuck aim)');
- // joystick release stops movement
- await tp.evaluate(()=>{const[x,y]=C('#joy');T('#joy','touchend',1,x,y)});
- await tp.waitForTimeout(300);const c0=await st();await tp.waitForTimeout(400);const c1=await st();
- ok(dist(c1.p,c0.p)<0.05,'touch: releasing the joystick stops movement');
- // cancel
- await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',7,fx,fy)});
- ok((await st()).f===true,'touch: Fire starts again');
- await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchcancel',7,fx,fy)});
- ok((await st()).f===false,'touch: touchcancel stops shooting (no stuck fire)');
- await tp.evaluate(()=>{const[x,y,r]=C('#joy');T('#joy','touchstart',8,x,y);T('#joy','touchmove',8,x,y-r*.8)});
- await tp.waitForTimeout(250);
- await tp.evaluate(()=>{const[x,y]=C('#joy');T('#joy','touchcancel',8,x,y)});
- await tp.waitForTimeout(300);const d0=await st();await tp.waitForTimeout(400);const d1=await st();
- ok(dist(d1.p,d0.p)<0.05,'touch: joystick touchcancel stops movement');
- // hidden page releases fire
- await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',9,fx,fy)});
- await tp.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))});
- ok((await st()).f===false,'touch: hiding the page releases Fire');
- await tp.evaluate(()=>{delete document.hidden;const[fx,fy]=C('#bFire');T('#bFire','touchend',9,fx,fy)});
- // desktop mouse drag still turns the camera and does not shoot
- const ym=(await st()).y;
- await tp.mouse.move(420,150);await tp.mouse.down();await tp.mouse.move(470,150,{steps:5});await tp.mouse.up();
- const dm=await st();
- ok(Math.abs(dm.y-ym)>1e-4,'desktop: mouse drag still turns the camera');
- ok(dm.f===false,'desktop: mouse drag does not fire without pointer lock');
 }
 console.log('ERRORS',JSON.stringify(errs));ok(errs.length===0,'no errors');
 await b.close();process.exit(0);
