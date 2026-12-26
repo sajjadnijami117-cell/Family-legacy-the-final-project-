@@ -14,13 +14,15 @@ async function mk(name,tut=true,xp=300000){const ctx=await b.newContext({viewpor
   window.PP=()=>[__game.P.x,__game.P.z]});
  const st=()=>tp.evaluate(()=>({f:__game.S.firing,y:__game.yaw,p:window.PP(),am:__game.S.ammo}));
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const frames=n=>tp.evaluate(n=>new Promise(r=>{let i=0;const f=()=>{if(++i>=n)r();else requestAnimationFrame(f)};requestAnimationFrame(f)}),n);
+ const until=(fn,arg)=>tp.waitForFunction(fn,arg,{timeout:10000,polling:100}).catch(()=>{});
  const a0=await st();
  // joystick (finger 1) pushed up, fire (finger 2) held, then dragged to aim
  await tp.evaluate(()=>{const[x,y,r]=C('#joy');T('#joy','touchstart',1,x,y);T('#joy','touchmove',1,x,y-r*.8);const[fx,fy]=C('#bFire');T('#bFire','touchstart',2,fx,fy)});
- await tp.waitForTimeout(150);
+ await frames(3);
  const y0=(await st()).y;
  await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchmove',2,fx+40,fy);T('#bFire','touchmove',2,fx+80,fy)});
- await tp.waitForTimeout(500);
+ await until(([am,x,z])=>__game.S.ammo<am&&Math.hypot(__game.P.x-x,__game.P.z-z)>0.3,[a0.am,a0.p[0],a0.p[1]]);
  const a1=await st();
  ok(a1.f===true,'touch: Fire stays on while the finger is dragged');
  ok(a1.am<a0.am,'touch: bullets are really fired while dragging (ammo '+a0.am+' -> '+a1.am+')');
@@ -34,15 +36,17 @@ async function mk(name,tut=true,xp=300000){const ctx=await b.newContext({viewpor
  const y1=(await st()).y;
  await tp.evaluate(()=>{T('canvas','touchstart',3,420,150);T('canvas','touchmove',3,500,150)});
  const a2=await st();
+ await until(([am,x,z])=>__game.S.ammo<am&&Math.hypot(__game.P.x-x,__game.P.z-z)>0.3,[a2.am,a2.p[0],a2.p[1]]);
+ const a3=await st();
  ok(Math.abs((a2.y-y1)-dFire)<1e-6,'touch: Fire-drag and canvas look use the same sensitivity for the same distance');
- ok(a2.f===true,'touch: Fire, joystick and camera look are active at the same time');
+ ok(a3.f===true&&a3.am<a2.am&&dist(a3.p,a2.p)>0.3,'touch: with the camera finger down, Fire still shoots (ammo '+a2.am+' -> '+a3.am+') and the joystick still moves the player ('+dist(a3.p,a2.p).toFixed(2)+' m)');
  await tp.evaluate(()=>{T('canvas','touchend',3,500,150)});
  // second finger on Fire is ignored, first one owns it
  await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',5,fx,fy);T('#bFire','touchend',5,fx,fy)});
  ok((await st()).f===true,'touch: a second finger lifting off Fire does not stop shooting');
  // release Fire: shooting stops, joystick keeps going
  await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchend',2,fx+80,fy)});
- const b0=await st();await tp.waitForTimeout(400);const b1=await st();
+ const b0=await st();await until(([x,z])=>Math.hypot(__game.P.x-x,__game.P.z-z)>0.2,[b0.p[0],b0.p[1]]);const b1=await st();
  ok(b0.f===false,'touch: releasing Fire stops shooting');
  ok(dist(b1.p,b0.p)>0.2,'touch: joystick still moves after Fire is released');
  const yb=b1.y;
@@ -50,7 +54,7 @@ async function mk(name,tut=true,xp=300000){const ctx=await b.newContext({viewpor
  ok(Math.abs((await st()).y-yb)<1e-9,'touch: no aiming after Fire is released (no stuck aim)');
  // joystick release stops movement
  await tp.evaluate(()=>{const[x,y]=C('#joy');T('#joy','touchend',1,x,y)});
- await tp.waitForTimeout(300);const c0=await st();await tp.waitForTimeout(400);const c1=await st();
+ await frames(4);const c0=await st();await frames(8);const c1=await st();
  ok(dist(c1.p,c0.p)<0.05,'touch: releasing the joystick stops movement');
  // cancel
  await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',7,fx,fy)});
@@ -58,9 +62,9 @@ async function mk(name,tut=true,xp=300000){const ctx=await b.newContext({viewpor
  await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchcancel',7,fx,fy)});
  ok((await st()).f===false,'touch: touchcancel stops shooting (no stuck fire)');
  await tp.evaluate(()=>{const[x,y,r]=C('#joy');T('#joy','touchstart',8,x,y);T('#joy','touchmove',8,x,y-r*.8)});
- await tp.waitForTimeout(250);
+ await frames(4);
  await tp.evaluate(()=>{const[x,y]=C('#joy');T('#joy','touchcancel',8,x,y)});
- await tp.waitForTimeout(300);const d0=await st();await tp.waitForTimeout(400);const d1=await st();
+ await frames(4);const d0=await st();await frames(8);const d1=await st();
  ok(dist(d1.p,d0.p)<0.05,'touch: joystick touchcancel stops movement');
  // hidden page releases fire
  await tp.evaluate(()=>{const[fx,fy]=C('#bFire');T('#bFire','touchstart',9,fx,fy)});
