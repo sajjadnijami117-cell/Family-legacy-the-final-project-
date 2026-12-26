@@ -241,7 +241,7 @@ body.play #pauseB{display:block}
 :root{--hr:max(18px,env(safe-area-inset-right));--hb:max(14px,4.5vh)}
 #joy{left:max(20px,env(safe-area-inset-left));bottom:var(--hb);width:calc(var(--b)*2.25);height:calc(var(--b)*2.25);border:2px solid rgba(46,196,182,.55);background:radial-gradient(circle,rgba(8,14,20,.38),rgba(8,14,20,.55))}
 #joy i{width:calc(var(--b)*1.0);height:calc(var(--b)*1.0);margin:calc(var(--b)/-2);border:2px solid rgba(233,199,101,.9);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),rgba(46,196,182,.45))}
-.tb{border:2px solid rgba(233,199,101,.8);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.14),rgba(8,14,20,.62));box-shadow:0 2px 8px rgba(0,0,0,.45);font-size:clamp(16px,4.2vh,24px);width:calc(var(--b)*.82);height:calc(var(--b)*.82)}
+.tb{border:2px solid rgba(233,199,101,.8);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.1),rgba(6,10,16,.88));text-shadow:0 1px 3px #000;box-shadow:0 2px 8px rgba(0,0,0,.45);font-size:clamp(16px,4.2vh,24px);width:calc(var(--b)*.82);height:calc(var(--b)*.82)}
 .tb.down{transform:scale(.92);background:rgba(233,199,101,.55)}
 .tb.on{border-color:#2ec4b6;background:rgba(46,196,182,.5)}
 #bFire{width:calc(var(--b)*1.5);height:calc(var(--b)*1.5);right:var(--hr);bottom:calc(var(--hb) + var(--b)*.1);border-color:#ffd36b;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),rgba(179,32,42,.55));font-size:clamp(26px,7vh,40px)}
@@ -1063,8 +1063,13 @@ function gameUpdate(dt){
  player.rotation.x=S.alive?0:-1.5;
  phaseBUpdate(dt);hud2Update(dt);hudUpdate();
 }
-$('bFire').addEventListener('touchstart',e=>{e.preventDefault();au();S.firing=true;$('bFire').classList.add('down')},{passive:false});
-const fe=()=>{S.firing=false;$('bFire').classList.remove('down')};$('bFire').addEventListener('touchend',fe);$('bFire').addEventListener('touchcancel',fe);
+let fireId=null,fx=0,fy=0;
+$('bFire').addEventListener('touchstart',e=>{e.preventDefault();if(fireId!==null)return;const t=e.changedTouches[0];fireId=t.identifier;fx=t.clientX;fy=t.clientY;au();S.firing=true;$('bFire').classList.add('down')},{passive:false});
+$('bFire').addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===fireId){look(t.clientX-fx,t.clientY-fy,.0058);fx=t.clientX;fy=t.clientY}},{passive:false});
+const fe=()=>{fireId=null;S.firing=false;$('bFire').classList.remove('down')};
+const feT=e=>{for(const t of e.changedTouches)if(t.identifier===fireId){fe();break}};
+$('bFire').addEventListener('touchend',feT);$('bFire').addEventListener('touchcancel',feT);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&fireId!==null)fe()});
 $('bReload').addEventListener('touchstart',e=>{e.preventDefault();reload()},{passive:false});
 canvas.addEventListener('mousedown',e=>{if(e.button===0&&document.pointerLockElement===canvas){au();S.firing=true}});
 addEventListener('mouseup',()=>{S.firing=false});
